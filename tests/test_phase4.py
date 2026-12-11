@@ -105,6 +105,26 @@ class SummaryCase(unittest.TestCase):
         self.assertEqual(s["advised"], 2)
         self.assertEqual(s["degraded_advice"], 1)
 
+    def test_degraded_counts_latest_row_per_ticket(self):
+        # A recovered ticket (stale degraded row + newer healthy row) must not
+        # count as degraded - same latest-per-ticket semantics as queue chips.
+        conn, path = build_conn()
+        try:
+            conn.execute(
+                "INSERT INTO advice (ticket_id, triage_result_id, steps_md,"
+                " escalation, needs_info, flags, confidence, notes, model,"
+                " prompt_version, created_at) VALUES"
+                " ('T-0002',3,'1. Restart spooler.','printer team',?,?,"
+                " 0.7,NULL,'m','advise-v3','2026-12-02T12:00:00')",
+                (json.dumps([]), json.dumps([])))
+            conn.commit()
+            s = dashboard.summary(conn)
+            self.assertEqual(s["degraded_advice"], 0)
+            self.assertEqual(s["advised"], 2)
+        finally:
+            conn.close()
+            os.unlink(path)
+
     def test_by_priority_uses_newest_row_per_ticket(self):
         s = dashboard.summary(self.conn)
         self.assertEqual(s["by_priority"], {"P1": 1, "P3": 1})

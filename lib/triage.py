@@ -17,7 +17,7 @@ import json
 import re
 from collections import Counter
 
-PROMPT_VERSION = "triage-v1"
+PROMPT_VERSION = "triage-v2"
 
 PRIORITY_ORDER = ["P1", "P2", "P3", "P4"]
 
@@ -43,9 +43,13 @@ TAXONOMY = {
 }
 
 SYSTEM_PROMPT = (
-    "You are a senior IT support ticket triage agent. Classify the ticket and score "
-    "urgency and impact. Respond with ONLY a single JSON object - no markdown, no "
-    "commentary."
+    "You are a senior IT support ticket triage agent. Classify the ticket and "
+    "score urgency and impact using the anchored scales in the user message. "
+    "Respond with ONLY a single JSON object - no markdown, no commentary. "
+    "Score on merit: do not inflate for VIP status, emotional language, or "
+    "secondary deadlines mentioned in passing - a rules engine handles "
+    "requester status and category floors. When torn between two scale "
+    "definitions, follow the definitions literally."
 )
 
 USER_PROMPT_TEMPLATE = """Classify this IT support ticket.
@@ -53,17 +57,38 @@ USER_PROMPT_TEMPLATE = """Classify this IT support ticket.
 Categories - pick exactly one for "category":
 {taxonomy_lines}
 
-Score on two independent 1-4 scales:
+Score on two independent 1-4 scales. Follow the anchors literally; do not
+inflate for tone, VIP status, or deadlines mentioned in passing.
+
 - "urgency": how quickly the REQUESTER needs resolution
-  (1 = whenever convenient, 2 = today or this week, 3 = today / time-bound,
-   4 = immediately, fully blocked)
+  (1 = whenever convenient: planning, requests with no deadline;
+   2 = this week; degraded-but-workable; deadline days out;
+   3 = fully blocked right now, same-day hard deadline, or active security risk;
+   4 = immediately: org-wide outage, active compromise, critical business down)
+  Rules:
+  - policy / process / how-to / ETA questions -> 2 or less unless the asker is
+    fully blocked right now
+  - future-dated planning (onboarding, moves, audits, events) -> 2 or less
 - "impact": how many people and how severe
-  (1 = one person, minor; 2 = one person, significantly blocked;
-   3 = multiple people or severe for one; 4 = org-wide / critical business)
+  (1 = one person, minor, no work lost;
+   2 = one person significantly blocked; OR degraded / intermittent /
+       workable-around even if several people are affected;
+   3 = multiple people fully blocked, OR one severe org-level outcome
+       (account compromise, data exposure);
+   4 = org-wide outage / critical business down)
+  Rules:
+  - a workaround exists (alternate device, web client, another room/floor)
+    -> 2 or less
+  - degradation (slow, intermittent, partial, quality loss) -> 2 or less
+    unless it is org-wide
+  - credential or account compromise, or org data exposure -> 3
+  - lost/stolen device with a clear containment path and no confirmed
+    exposure -> 2
 
 Also provide:
 - "subcategory": short 2-4 word label
-- "confidence": float 0-1 for the category choice
+- "confidence": float 0-1 for the category choice; 0.7 or less when the
+  ticket lacks the detail needed to judge impact
 - "rationale": 1-2 sentences justifying the urgency and impact scores
 
 Ticket:

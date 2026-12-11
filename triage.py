@@ -24,6 +24,7 @@ from lib import dashboard  # noqa: E402
 from lib import kb as kb_store  # noqa: E402
 from lib import llm as llm_client, recommend as reco_engine  # noqa: E402
 from lib import triage as triage_engine  # noqa: E402
+from lib import eval as eval_engine  # noqa: E402
 
 DEFAULT_DB = os.path.join(HERE, "data", "tickets.db")
 CORPUS = os.path.join(HERE, "corpus", "seed_tickets.json")
@@ -348,6 +349,77 @@ def cmd_recommend(args):
     conn.close()
 
 
+def cmd_eval(args):
+    conn, path = open_db(args)
+    if args.command == "report":
+        data = eval_engine.eval_summary(conn, limit=args.limit)
+        if not data["runs"]:
+            print("no eval runs yet - use `triage.py eval --run`")
+            conn.close()
+            return
+        print(f"{'id':>3}  {'prompt':<12} {'model':<20} {'run_at':<19} "
+              f"{'cat':>6} {'pri':>6} {'kb@3':>6} {'conf':>6}")
+        for r in data["runs"]:
+            f2 = lambda x: f"{x:.2f}" if isinstance(x, (int, float)) else " n/a"
+            print(f"{r['id']:>3}  {r['prompt_version']:<12} {(r['model'] or '?'):<20} "
+                  f"{r['run_at']:<19}{f2(r['cat_accuracy']):>6}{f2(r['pri_accuracy']):>6}"
+                  f"{f2(r['kb_hit_rate']):>6}{f2(r['avg_confidence']):>6}")
+        latest = data["latest"]
+        if latest:
+            d = latest["detail"]
+            print()
+            print(f"latest run detail (#{latest['run']['id']}):")
+            print(f"  priority within-1: {d.get('pri_within1')}")
+            print(f"  calibration correct/incorrect: {d.get('calibration_correct')}"
+                  f" / {d.get('calibration_incorrect')}")
+            print(f"  overrides: {d.get('overrides')} | degraded: {d.get('n_degraded')}"
+                  f" | missing: {d.get('n_missing')}")
+            ne = d.get("notable_errors") or []
+            if ne:
+                print(f"  notable errors ({len(ne)}):")
+                for e in ne[:15]:
+                    if "expected" in e:
+                        print(f"    {e['ticket_id']} {e['kind']}: expected {e['expected']},"
+                              f" got {e.get('got', e.get('detail', ''))}")
+                    else:
+                        print(f"    {e['ticket_id']} {e['kind']}: {e.get('detail', '')}")
+            if d.get("kb_gaps"):
+                print(f"  KB gaps ({len(d['kb_gaps'])}): {', '.join(d['kb_gaps'])}")
+        conn.close()
+        return
+
+    if not args.run:
+        print("give --run (execute the harness) or `eval report` (run history)")
+        conn.close()
+        return
+    cfg = llm_client.load_config()
+    rules = load_rules()
+
+    def chat_fn(messages):
+        return llm_client.chat(messages, cfg)
+
+    def advise_chat_fn(messages):
+        # advice JSON is structurally longer than triage JSON - it gets its
+        # own token budget (same wiring as cmd_recommend; the phase-3
+        # truncation fix must not be lost on this path)
+        return llm_client.chat(messages, cfg,
+                               max_tokens=cfg.get("advise_max_tokens"))
+
+    try:
+        golden = eval_engine.load_golden(args.golden)
+    except eval_engine.GoldenError as e:
+        print(f"golden set error: {e}")
+        sys.exit(1)
+    result = eval_engine.run_eval(
+        conn, chat_fn, prompt_version=args.prompt_version,
+        advise_version=args.advise_version, with_advice=args.with_advice,
+        limit=args.limit, golden=golden, model=cfg.get("model"), rules=rules,
+        write_row=not args.no_write, advise_chat_fn=advise_chat_fn)
+    print()
+    print(eval_engine.render_report(result))
+    conn.close()
+
+
 def cmd_serve(args):
     conn, path = open_db(args)
     conn.close()
@@ -448,6 +520,26 @@ def build_parser():
                    help="backstop: stop after N seconds without a tab heartbeat "
                         "(0 disables; default 90)")
     s.set_defaults(fn=cmd_serve)
+
+    s = sub.add_parser("eval",
+                       help="Phase 5: golden-set evaluation harness (PLAN §12)")
+    s.add_argument("command", nargs="?", choices=[None, "report"],
+                   help="report: show eval run history + latest-run detail")
+    s.add_argument("--run", action="store_true",
+                   help="execute the pipeline over the golden set and score it")
+    s.add_argument("--prompt-version", dest="prompt_version", default=None,
+                   help=f"triage prompt version (default {triage_engine.PROMPT_VERSION})")
+    s.add_argument("--advise-version", dest="advise_version", default=None,
+                   help=f"advice prompt version (default {reco_engine.PROMPT_VERSION})")
+    s.add_argument("--with-advice", dest="with_advice", action="store_true",
+                   help="also run the advice stage; score KB citation coverage")
+    s.add_argument("--limit", type=int, default=None,
+                   help="with --run: first N golden cases; with report: N runs to show")
+    s.add_argument("--golden", default=None,
+                   help="golden set path (default corpus/golden_set.json)")
+    s.add_argument("--no-write", dest="no_write", action="store_true",
+                   help="score but do not write an eval_runs row (iteration dry-run)")
+    s.set_defaults(fn=cmd_eval)
     return p
 
 

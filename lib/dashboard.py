@@ -27,6 +27,7 @@ from urllib.parse import unquote, parse_qs, urlparse
 
 from . import db as db_mod
 from . import kb as kb_store
+from . import eval as eval_engine
 
 ROOT = Path(__file__).resolve().parent.parent
 INDEX = ROOT / "web" / "index.html"
@@ -54,8 +55,13 @@ def summary(conn):
     tickets = one("SELECT COUNT(*) AS c FROM tickets")["c"]
     triaged = one("SELECT COUNT(DISTINCT ticket_id) AS c FROM triage_results")["c"]
     advised = one("SELECT COUNT(DISTINCT ticket_id) AS c FROM advice")["c"]
-    degraded = one("SELECT COUNT(*) AS c FROM advice "
-                   "WHERE steps_md LIKE 'needs human review%'")["c"]
+    # latest advice row per ticket - superseded (recovered) degraded rows
+    # stay in the table as audit history but must not count as degraded
+    # (matches the queue chips, which also read the newest row per ticket)
+    degraded = one("SELECT COUNT(*) AS c FROM advice a "
+                   "JOIN (SELECT ticket_id, MAX(id) AS mid FROM advice "
+                   "     GROUP BY ticket_id) m ON m.mid = a.id "
+                   "WHERE a.steps_md LIKE 'needs human review%'")["c"]
     by_priority = {r["priority"]: r["c"] for r in conn.execute(
         "SELECT tr.priority AS priority, COUNT(*) AS c FROM triage_results tr "
         "JOIN (SELECT ticket_id, MAX(id) AS mid FROM triage_results "
@@ -339,6 +345,10 @@ class Handler(BaseHTTPRequestHandler):
             if art is None:
                 return self._json({"error": f"article {kb_id} not found"}, 404)
             self._json(art)
+        elif path == "/api/eval":
+            with get_conn() as conn:
+                self._json(eval_engine.eval_summary(
+                    conn, limit=int((qs.get("limit") or ["10"])[0] or 10)))
         else:
             self._json({"error": "not found"}, 404)
 

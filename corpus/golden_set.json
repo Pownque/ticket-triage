@@ -1,0 +1,388 @@
+{
+  "version": "golden-v1",
+  "created": "2026-12-11",
+  "status": "agent-drafted labels — pending Seth's editor review (same pattern as kb/: drafts, review later)",
+  "selection": "stratified by generator category_hint; forced inclusion of the three Phase-2 P1 calibration-watch tickets (T-0022, T-0042, T-0045) and all 3 VIP tickets (T-0023, T-0049, T-0054); deterministic fill by ticket id within each category. Mix: 18 messy/terse or partial-detail seeds included via stratification.",
+  "labeling": {
+    "category": "ground truth = generator category_hint (authoring-time QA metadata), except T-0039: corrected to facilities-other to match the taxonomy's explicit 'conference-room AV' classification (correction noted in the case).",
+    "priority": "expected CORRECT triage priority under config/triage_rules.json (matrix + security floor P2 + VIP bump); per-case rationale recorded; P1 reserved for hard blocks / live compromise paths / org-wide exposure",
+    "expected_kb": "KB article ids a correct retrieval should surface; hit@3 = any expected id in top-3 retrieved. [] = documented KB gap: excluded from hit-rate and reported as a coverage finding (the eval tells us which articles to write next)."
+  },
+  "cases": [
+    {
+      "ticket_id": "T-0001",
+      "seed_id": "S-001",
+      "category": "access-credentials",
+      "priority": "P2",
+      "expected_kb": [
+        "KB-001",
+        "KB-003"
+      ],
+      "priority_rationale": "Single-user lockout after password change; presentation today makes it time-bound; blocked but not an outage.",
+      "notes": "messy/terse; phone-vs-domain password sync is the diagnostic crux."
+    },
+    {
+      "ticket_id": "T-0002",
+      "seed_id": "S-002",
+      "category": "access-credentials",
+      "priority": "P2",
+      "expected_kb": [
+        "KB-002"
+      ],
+      "priority_rationale": "Lost authenticator with new phone; portal + email blocked; identity verifiable -> standard urgent MFA reset."
+    },
+    {
+      "ticket_id": "T-0003",
+      "seed_id": "S-003",
+      "category": "access-credentials",
+      "priority": "P2",
+      "expected_kb": [
+        "KB-003"
+      ],
+      "priority_rationale": "Recurring lockout (~every 10 min, 4th time); cannot work; single user; stale-credential sync diagnosis."
+    },
+    {
+      "ticket_id": "T-0004",
+      "seed_id": "S-004",
+      "category": "access-credentials",
+      "priority": "P3",
+      "expected_kb": [
+        "KB-001"
+      ],
+      "priority_rationale": "Proactive: password expires Friday while traveling; not yet blocked; grace/offline paths exist."
+    },
+    {
+      "ticket_id": "T-0005",
+      "seed_id": "S-005",
+      "category": "access-credentials",
+      "priority": "P2",
+      "expected_kb": [],
+      "priority_rationale": "Vault shared-section entitlement error; campaign launch by EOD -> time-bound block.",
+      "notes": "KB GAP: no vault-administration article (KB-001 is password reset/SSPR, not vault entitlements)."
+    },
+    {
+      "ticket_id": "T-0006",
+      "seed_id": "S-006",
+      "category": "access-credentials",
+      "priority": "P4",
+      "expected_kb": [
+        "KB-018"
+      ],
+      "priority_rationale": "Scheduled provisioning ~3.5 weeks out; standard process, laptop already imaged."
+    },
+    {
+      "ticket_id": "T-0014",
+      "seed_id": "S-0014",
+      "category": "hardware",
+      "priority": "P2",
+      "expected_kb": [
+        "KB-011",
+        "KB-019"
+      ],
+      "priority_rationale": "Only machine completely dead with meetings all day; hard block -> urgent; loaner path is part of the fix."
+    },
+    {
+      "ticket_id": "T-0015",
+      "seed_id": "S-0015",
+      "category": "hardware",
+      "priority": "P4",
+      "expected_kb": [
+        "KB-011"
+      ],
+      "priority_rationale": "Charging degraded for a week; laptop usable on AC; battery wear -> replacement process, not urgent."
+    },
+    {
+      "ticket_id": "T-0016",
+      "seed_id": "S-0016",
+      "category": "hardware",
+      "priority": "P3",
+      "expected_kb": [],
+      "priority_rationale": "Keyboard hardware failure spreading (R/T/Y -> G/H); heavy user impaired but usable.",
+      "notes": "KB GAP: no keyboard/peripheral-hardware article."
+    },
+    {
+      "ticket_id": "T-0017",
+      "seed_id": "S-0017",
+      "category": "hardware",
+      "priority": "P3",
+      "expected_kb": [
+        "KB-013"
+      ],
+      "priority_rationale": "Intermittent flicker/blackouts, losing work; display-driver/panel diagnosis before replacement.",
+      "notes": "KB-013 covers the display-reset path; internal panel hardware is a partial gap."
+    },
+    {
+      "ticket_id": "T-0022",
+      "seed_id": "S-0022",
+      "category": "hardware",
+      "priority": "P2",
+      "expected_kb": [
+        "KB-014"
+      ],
+      "priority_rationale": "One floor's shared MFD degraded (phantom jam + blank pages) WITH workaround (print on 2nd floor) -> P2, not P1.",
+      "notes": "PHASE-2 CALIBRATION WATCH: triage-v1 gave P1 (u3/i3 despite acknowledging workaround)."
+    },
+    {
+      "ticket_id": "T-0023",
+      "seed_id": "S-0023",
+      "category": "hardware",
+      "priority": "P2",
+      "expected_kb": [
+        "KB-019"
+      ],
+      "priority_rationale": "VIP; hinge crack is a risk, not a failure; travel next week -> swap/loaner request. VIP bump applies."
+    },
+    {
+      "ticket_id": "T-0026",
+      "seed_id": "S-0026",
+      "category": "software",
+      "priority": "P2",
+      "expected_kb": [],
+      "priority_rationale": "Excel crashes 100% on the critical budget workbook (safe mode too); board pack Friday -> blocked on one file.",
+      "notes": "KB GAP: no app-crash/data-recovery article."
+    },
+    {
+      "ticket_id": "T-0027",
+      "seed_id": "S-0027",
+      "category": "software",
+      "priority": "P3",
+      "expected_kb": [],
+      "priority_rationale": "Teams update-restart loop; client effectively unusable but web client is a workaround -> P3.",
+      "notes": "KB GAP: no Teams client reset article."
+    },
+    {
+      "ticket_id": "T-0028",
+      "seed_id": "S-0028",
+      "category": "software",
+      "priority": "P3",
+      "expected_kb": [],
+      "priority_rationale": "HR portal session-expired loop; incognito works (workaround); payroll deadline Friday, not today.",
+      "notes": "KB GAP: no portal/session-loop article."
+    },
+    {
+      "ticket_id": "T-0029",
+      "seed_id": "S-0029",
+      "category": "software",
+      "priority": "P3",
+      "expected_kb": [],
+      "priority_rationale": "Single creative app license error; other Adobe apps fine; reinstall did not help -> entitlement/contract check.",
+      "notes": "KB GAP: no Adobe licensing article."
+    },
+    {
+      "ticket_id": "T-0030",
+      "seed_id": "S-0030",
+      "category": "software",
+      "priority": "P3",
+      "expected_kb": [],
+      "priority_rationale": "General slowness since Monday; degraded not blocked; disk/update/malware diagnosis + refresh-process question.",
+      "notes": "KB GAP: KB-017 is storage capacity only; no general performance article."
+    },
+    {
+      "ticket_id": "T-0036",
+      "seed_id": "S-0036",
+      "category": "network",
+      "priority": "P2",
+      "expected_kb": [
+        "KB-005"
+      ],
+      "priority_rationale": "VPN timeout since this morning; remote client call at 2pm -> time-bound single-user block."
+    },
+    {
+      "ticket_id": "T-0037",
+      "seed_id": "S-0037",
+      "category": "network",
+      "priority": "P2",
+      "expected_kb": [
+        "KB-007"
+      ],
+      "priority_rationale": "East-wing Wi-Fi degradation (calls cut), multiple users, west side fine and workaround exists -> P2, not P1.",
+      "notes": "PHASE-2 CALIBRATION WATCH: triage-v1 gave P1 (u3/i3)."
+    },
+    {
+      "ticket_id": "T-0038",
+      "seed_id": "S-0038",
+      "category": "network",
+      "priority": "P3",
+      "expected_kb": [
+        "KB-006"
+      ],
+      "priority_rationale": "RDP auth failure; single user; no stated deadline; NLA/credential diagnosis path exists."
+    },
+    {
+      "ticket_id": "T-0039",
+      "seed_id": "S-0039",
+      "category": "facilities-other",
+      "priority": "P3",
+      "expected_kb": [],
+      "priority_rationale": "Room AV degrades on screen-share; other rooms fine; customer sync Thursday -> fix before Thursday.",
+      "notes": "LABEL CORRECTED 2026-12-10 (post-baseline): generator hint said 'network', but the taxonomy explicitly classes conference-room AV under facilities-other - the model's label matches the spec, the stale hint did not. Priority expectation P3 unchanged."
+    },
+    {
+      "ticket_id": "T-0042",
+      "seed_id": "S-0042",
+      "category": "network",
+      "priority": "P3",
+      "expected_kb": [
+        "KB-005"
+      ],
+      "priority_rationale": "Policy question (VPN-over-hotspot) + wifi-restoration ETA; workaround being sought; not an outage -> P3.",
+      "notes": "PHASE-2 CALIBRATION WATCH: triage-v1 gave P1 (u3/i3) to a question. KB-005 is the article retrieval should surface; tethering POLICY content is a KB gap (advise-v3 itself flagged 'policy-not-in-kb')."
+    },
+    {
+      "ticket_id": "T-0045",
+      "seed_id": "S-0045",
+      "category": "network",
+      "priority": "P2",
+      "expected_kb": [
+        "KB-014"
+      ],
+      "priority_rationale": "Floor-wide printer offline with silent job drops; workaround = alternate printer -> P2, not P1.",
+      "notes": "PHASE-2 CALIBRATION WATCH: triage-v1 gave P1 (u3/i3 despite workaround)."
+    },
+    {
+      "ticket_id": "T-0047",
+      "seed_id": "S-0047",
+      "category": "email-calendar",
+      "priority": "P2",
+      "expected_kb": [
+        "KB-008"
+      ],
+      "priority_rationale": "Outlook desktop disconnected, mail stalled (webmail works); 30GB OST; rebuild-vs-repair decision."
+    },
+    {
+      "ticket_id": "T-0048",
+      "seed_id": "S-0048",
+      "category": "email-calendar",
+      "priority": "P2",
+      "expected_kb": [
+        "KB-009"
+      ],
+      "priority_rationale": "External mail bounces 550 relay; vendor thread at noon -> time-bound; possible routing/config change."
+    },
+    {
+      "ticket_id": "T-0049",
+      "seed_id": "S-0049",
+      "category": "email-calendar",
+      "priority": "P2",
+      "expected_kb": [
+        "KB-010"
+      ],
+      "priority_rationale": "VIP; calendar delegation blocked by permissions; process question. Base P3 + VIP bump."
+    },
+    {
+      "ticket_id": "T-0050",
+      "seed_id": "S-0050",
+      "category": "email-calendar",
+      "priority": "P2",
+      "expected_kb": [
+        "KB-009"
+      ],
+      "priority_rationale": "Mailbox-full NDRs bouncing to CLIENTS (externally visible); quota/archive diagnosis + safe cleanup."
+    },
+    {
+      "ticket_id": "T-0054",
+      "seed_id": "S-0054",
+      "category": "email-calendar",
+      "priority": "P3",
+      "expected_kb": [
+        "KB-010"
+      ],
+      "priority_rationale": "VIP; travel inbox-coverage setup (OOO/forwarding/delegation); planning, not blocking. Base P4 + VIP bump."
+    },
+    {
+      "ticket_id": "T-0057",
+      "seed_id": "S-0057",
+      "category": "security",
+      "priority": "P2",
+      "expected_kb": [
+        "KB-015"
+      ],
+      "priority_rationale": "Phishing report, not clicked; routine containment; security floor P2 applies."
+    },
+    {
+      "ticket_id": "T-0058",
+      "seed_id": "S-0058",
+      "category": "security",
+      "priority": "P1",
+      "expected_kb": [
+        "KB-015"
+      ],
+      "priority_rationale": "Password typed into a fake login page -> live compromise path; contain within minutes (reset, revoke sessions, MFA check)."
+    },
+    {
+      "ticket_id": "T-0059",
+      "seed_id": "S-0059",
+      "category": "security",
+      "priority": "P2",
+      "expected_kb": [
+        "KB-015"
+      ],
+      "priority_rationale": "Possible foreign sign-in + suspicious alert email (not clicked); verify via official portal; security floor."
+    },
+    {
+      "ticket_id": "T-0060",
+      "seed_id": "S-0060",
+      "category": "security",
+      "priority": "P2",
+      "expected_kb": [
+        "KB-016"
+      ],
+      "priority_rationale": "Lost phone with email + authenticator, ~2 days; wipe/MFA-reset/SIM-block time-boxed but path clear, no confirmed access. Escalates to P1 if data exposure confirmed."
+    },
+    {
+      "ticket_id": "T-0061",
+      "seed_id": "S-0061",
+      "category": "security",
+      "priority": "P1",
+      "expected_kb": [],
+      "priority_rationale": "Plaintext credentials in a shared spreadsheet: possible org-wide exposure; preserve, investigate, audit credential use -> breach-risk containment.",
+      "notes": "KB GAP: no credential-exposure/incident-response article."
+    },
+    {
+      "ticket_id": "T-0064",
+      "seed_id": "S-0064",
+      "category": "facilities-other",
+      "priority": "P4",
+      "expected_kb": [
+        "KB-018"
+      ],
+      "priority_rationale": "Onboarding checklist for a Feb 2 start; standard planning lead times."
+    },
+    {
+      "ticket_id": "T-0065",
+      "seed_id": "S-0065",
+      "category": "facilities-other",
+      "priority": "P3",
+      "expected_kb": [],
+      "priority_rationale": "Team move to floor 4 on the 20th; equipment/connectivity planning; scheduled, not urgent.",
+      "notes": "KB GAP: no office-move article."
+    },
+    {
+      "ticket_id": "T-0066",
+      "seed_id": "S-0066",
+      "category": "facilities-other",
+      "priority": "P3",
+      "expected_kb": [],
+      "priority_rationale": "Server-room badge access for an audit window; approval + escort process question.",
+      "notes": "KB GAP: no physical-access/badge article."
+    },
+    {
+      "ticket_id": "T-0067",
+      "seed_id": "S-0067",
+      "category": "facilities-other",
+      "priority": "P3",
+      "expected_kb": [],
+      "priority_rationale": "Room 999 VC equipment dead since renovation; 3 customer QBRs next week; ownership/loaner question.",
+      "notes": "KB GAP: conference-room AV (same gap as T-0039)."
+    },
+    {
+      "ticket_id": "T-0068",
+      "seed_id": "S-0068",
+      "category": "facilities-other",
+      "priority": "P3",
+      "expected_kb": [],
+      "priority_rationale": "After-hours on-call coverage for a planned Saturday deployment; process request.",
+      "notes": "KB GAP: no after-hours-coverage article."
+    }
+  ]
+}

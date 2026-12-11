@@ -36,6 +36,16 @@
     background: var(--s2); border: 1px solid var(--border); border-radius: 4px;
     padding: 2px 9px; font-size: 12px; color: var(--muted); white-space: nowrap;
   }
+
+  .evaltbl {
+    display: grid; grid-template-columns: 34px 100px minmax(110px, 1fr) 138px
+      repeat(4, 56px); gap: 4px 8px; font-size: 12.5px;
+    padding: 5px 0; border-bottom: 1px solid var(--border); align-items: baseline;
+  }
+  .evaltbl.head {
+    color: var(--muted); font-size: 10.5px; text-transform: uppercase;
+    letter-spacing: .4px; border-bottom: 1px solid var(--gold-dim);
+  }
   .stat b { color: var(--text); font-weight: 600; }
   .stat.gold b { color: var(--gold); }
   main { padding: 18px 22px 60px; max-width: 1280px; margin: 0 auto; }
@@ -120,6 +130,7 @@
   <div class="brand">ticket<span class="gold">-triage</span><span class="tag">helpdesk breakdown console</span></div>
   <nav>
     <a href="#/queue" id="nav-queue">Queue</a>
+    <a href="#/eval" id="nav-eval">Eval</a>
     <a href="#/kb" id="nav-kb">Knowledge Base</a>
   </nav>
   <div class="stats" id="stats"></div>
@@ -405,12 +416,90 @@ async function renderKbArticle(id) {
 function route() {
   const hash = location.hash || "#/queue";
   const parts = hash.replace(/^#\//, "").split("/");
-  document.getElementById("nav-queue").classList.toggle("active", parts[0] !== "kb");
+  document.getElementById("nav-queue").classList.toggle("active", !["kb", "eval"].includes(parts[0]));
+  document.getElementById("nav-eval").classList.toggle("active", parts[0] === "eval");
   document.getElementById("nav-kb").classList.toggle("active", parts[0] === "kb");
   if (parts[0] === "ticket" && parts[1]) renderTicket(parts[1]);
   else if (parts[0] === "kb" && parts[1]) renderKbArticle(parts[1]);
   else if (parts[0] === "kb") renderKb();
+  else if (parts[0] === "eval") renderEval();
   else renderQueue();
+}
+
+// --- eval view (Phase 5: golden-set harness results) ---
+async function renderEval() {
+  let data;
+  try { data = await api("/api/eval"); }
+  catch (e) { $view.innerHTML = '<div class="card">error: ' + esc(e.message) + "</div>"; return; }
+  const pctf = x => (typeof x === "number") ? Math.round(x * 100) + "%" : "n/a";
+  const conf = x => (typeof x === "number") ? x.toFixed(2) : "n/a";
+  let h = '<h2>Evaluation <span class="muted" style="font-size:13px">golden-set harness &middot; re-run after every prompt change</span></h2>';
+  if (!data.runs.length) {
+    h += '<div class="card muted">no eval runs yet &mdash; <code>python triage.py eval --run</code>'
+      + ' (add <code>--with-advice</code> for citation coverage).</div>';
+    $view.innerHTML = h;
+    return;
+  }
+  h += '<div class="card"><div class="card-label">RUN HISTORY</div><div class="evaltbl head">'
+    + "<span>#</span><span>prompt</span><span>model</span><span>run_at</span><span>cat</span><span>pri</span><span>kb@3</span><span>conf</span></div>";
+  for (const r of data.runs) {
+    h += '<div class="evaltbl"><span class="tid">' + r.id + "</span><span>" + esc(r.prompt_version || "?")
+      + '</span><span class="muted">' + esc(r.model || "?") + '</span><span class="muted">' + esc(r.run_at || "")
+      + "</span><span>" + pctf(r.cat_accuracy) + "</span><span>" + pctf(r.pri_accuracy)
+      + "</span><span>" + pctf(r.kb_hit_rate) + "</span><span>" + conf(r.avg_confidence) + "</span></div>";
+  }
+  h += "</div>";
+  const L = data.latest || {}, d = L.detail || {}, run = L.run || {};
+  h += '<div class="card"><div class="card-label">LATEST RUN #' + (run.id || "?") + " &mdash; "
+    + esc(run.prompt_version || "") + " @ " + esc(run.model || "") + " &middot; " + esc(run.run_at || "") + "</div>";
+  h += '<div class="stats" style="margin:0 0 10px">'
+    + '<span class="stat">category <b>' + pctf(run.cat_accuracy) + "</b></span>"
+    + '<span class="stat">priority exact <b>' + pctf(run.pri_accuracy) + "</b></span>"
+    + '<span class="stat">within-1 <b>' + pctf(d.pri_within1) + "</b></span>"
+    + '<span class="stat">KB hit@3 <b>' + pctf(run.kb_hit_rate) + "</b> <span class='muted'>("
+    + (d.kb_eligible != null ? d.kb_eligible : "?") + " eligible)</span></span>"
+    + '<span class="stat">avg conf <b>' + conf(run.avg_confidence) + "</b></span>"
+    + '<span class="stat">overrides <b>' + (d.overrides != null ? d.overrides : 0) + "</b></span>"
+    + '<span class="stat">calibration <b>' + conf(d.calibration_correct) + " / " + conf(d.calibration_incorrect)
+    + '</b> <span class="muted">right / wrong</span></span>'
+    + '<span class="stat">degraded <b>' + (d.n_degraded || 0) + "</b></span>"
+    + (d.cit_eligible ? '<span class="stat">citation cov <b>' + pctf(d.cit_coverage) + "</b> <span class='muted'>("
+      + d.cit_eligible + ")</span></span>" : "")
+    + "</div>";
+  const pc = d.per_category || {};
+  const cats = Object.keys(pc).sort();
+  if (cats.length) {
+    h += '<div class="card-label" style="margin-top:6px">PER-CATEGORY (SCORED)</div>';
+    for (const c of cats) {
+      const x = pc[c];
+      h += '<div class="hint" style="margin:3px 0"><span class="chip cat">' + esc(c) + "</span> n=" + x.n
+        + " &middot; cat " + x.cat_ok + "/" + x.n + " &middot; pri " + x.pri_exact + "/" + x.n
+        + " (w1 " + x.pri_within1 + ") &middot; kb " + x.kb_hit + "/" + x.kb_eligible + "</div>";
+    }
+  }
+  const ne = d.notable_errors || [];
+  if (ne.length) {
+    h += '<div class="card-label" style="margin-top:10px">NOTABLE ERRORS (' + ne.length + ")</div>";
+    for (const e of ne.slice(0, 30)) {
+      let s = '<span class="tid">' + esc(e.ticket_id) + "</span> <span class='chip'>" + esc(e.kind) + "</span> ";
+      if (e.expected != null) {
+        s += "expected <b>" + esc(String(e.expected)) + "</b>, got "
+          + esc(String(e.got != null ? e.got : (e.detail || "")));
+      } else {
+        s += esc(e.detail || "");
+      }
+      if (e.u_i) s += ' <span class="muted">(' + esc(e.u_i) + ")</span>";
+      h += '<div class="hint" style="margin:3px 0">' + s + "</div>";
+    }
+  }
+  if (d.kb_gaps && d.kb_gaps.length) {
+    h += '<div class="card-label" style="margin-top:10px">KB COVERAGE GAPS (' + d.kb_gaps.length
+      + ") &mdash; write these articles next</div><div class='hint'>"
+    + d.kb_gaps.map(t => '<span class="chip" style="margin:2px">' + esc(t) + "</span>").join("") + "</div>";
+  }
+  h += '<div class="hint" style="margin-top:10px">needs-info quality is a manual 1&ndash;5 rubric &mdash; review advice cards on ticket pages after a <code>--with-advice</code> run.</div>';
+  h += "</div>";
+  $view.innerHTML = h;
 }
 
 // --- liveness (tab lifecycle: server stops ~7s after the last tab closes) ---
