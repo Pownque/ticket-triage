@@ -28,6 +28,9 @@ decision log: [PLAN.md](PLAN.md).
 
     # dashboard (read-only; stops when the browser tab closes)
     python triage.py serve --open          # http://127.0.0.1:8766
+    # ...or double-click StartUp-TriageUI.vbs (hidden launcher: no console
+    # window; a second click just re-opens the browser tab, never a second
+    # server - the port probe handles it)
 
 Database path: `data/tickets.db` (override with `--db` or env
 `TICKET_TRIAGE_DB`). Generated state lives in `data/` and is git-ignored.
