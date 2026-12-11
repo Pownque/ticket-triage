@@ -11,45 +11,50 @@ project and points here.
 
 ---
 
-## Snapshot (2026-12-11, alpha-0.0.2)
+## Snapshot (2026-12-11, alpha-0.0.3)
 
-- **All 7 phases (0–6) complete, plus the alpha-0.0.2 UI/UX & ops pass**
-  (settings + themes, split queues, auto-triage worker, About page,
-  author credit, versioning). Feature-complete for v1.
+- **All 7 phases (0–6) complete, plus two owner change-list passes**:
+  alpha-0.0.2 (settings + themes, split queues, auto-triage worker, About
+  page, author credit, versioning) and alpha-0.0.3 (build label under the
+  credit, responsive layout verified 1920→414px, Completed-ticket
+  lifecycle, usage simulator). Feature-complete for v1.
 - Repo: `D:\AI\ticket-triage\` — standalone git repo, branch `main`.
   Everything (code, DB, corpus, KB, tests, docs, launcher) lives in this one
   folder per the owner's one-folder rule.
 - DB `data/tickets.db` (git-ignored, generated): 71 tickets · 47 triaged ·
   41 advised · 19 KB articles · 38-case golden set fully advised, 0 degraded.
+  Schema is v3 as of alpha-0.0.3 (`tickets.closed_at`); the real DB still
+  carries v2 rows and migrates in place the first time 0.0.3 code opens it
+  (migration verified on a 71-ticket copy).
 - Prompt versions: **triage-v2** (current; triage-v1 rows still cached for
   A/B) · **advise-v3**. Engine: Qwen4-35B-A3B at `http://127.0.0.1:8080/v1`.
-- Tests: **135/135** (15+26+29+21+22+22 across phases 1–5, 7; phase 6 is
-  packaging, no tests), stdlib unittest, no LLM/network — run in ~8 s.
+- Tests: **179/179** (15+26+29+21+22+22+44 across phases 1–5, 7–8; phase 6
+  is packaging, no tests), stdlib unittest, no LLM/network — run in ~9 s.
 - Eval history (`eval_runs`): id 1 = triage-v1 baseline · id 2 = triage-v2 ·
   id 6 = canonical v2 + advice run (citation coverage 96%, 24/25 eligible).
 - Headline result: one prompt iteration lifted priority-exact **31.6% →
   68.4%**, within-1 → **100%**, category → **100%**, KB hit@3 **96%**.
 - Dashboard: user instance on port **8766** (hidden pythonw; stops when the
   tab closes). `StartUp-TriageUI.vbs` is the double-click launcher.
-  **The running 8766 instance is still alpha-0.0.1 code** — close the tab
-  and relaunch the .vbs to pick up alpha-0.0.2 (new UI, auto-triage worker,
-  WAL mode).
-- Latest commit: see `git log --oneline` (phase commits: 77476ef P1 ·
-  d624ec4 P2 · d7788f9 P3 · f1f6e3b P4 · f387f61 launcher · 2c6b696 P5 ·
-  phase-6 packaging · alpha-0.0.2 release commits at HEAD). Annotated tags:
-  **alpha-0.0.1** (e444a73, finished-alpha baseline) · **alpha-0.0.2**
-  (UI/UX + ops pass). Build history: CHANGELOG.md.
+  **The running 8766 instance predates alpha-0.0.2** — close the tab and
+  relaunch the .vbs to pick up alpha-0.0.3 (responsive UI + build label,
+  Completed segment, usage simulator, auto-triage worker, WAL mode,
+  schema v3 migration).
+- Annotated tags: **alpha-0.0.1** (e444a73, finished-alpha baseline) ·
+  **alpha-0.0.2** (UI/UX + ops pass) · **alpha-0.0.3** (responsive +
+  completed lifecycle + simulator). Build history: CHANGELOG.md.
 
 ## How to run / verify
 
     cd D:\AI\ticket-triage
-    python tests/test_phase1.py        # …through test_phase7.py (or loop)
+    python tests/test_phase1.py        # …through test_phase8.py (or loop)
     python triage.py engine-check      # local LLM engine health
-    python triage.py --version         # build label (alpha-0.0.2)
+    python triage.py --version         # build label (alpha-0.0.3)
     python triage.py serve --open      # dashboard :8766 (or double-click the .vbs)
     python triage.py eval --run        # re-score golden set (cached: free)
     python triage.py eval --run --with-advice   # + citation coverage
     python triage.py eval report       # run history
+    python triage.py simulate --ticks 5 --interval 2   # usage simulator (headless)
 
 Full cold-start (fresh machine, no DB): `init` → `generate` → `kb sync` →
 engine-check → `run --batch` → `recommend --batch` → `eval --run
@@ -113,7 +118,11 @@ never bare `python` from PATH (first hit is the Hermes venv and drifts).
 4. **Trust served bytes** over browser-reported metadata when they
    disagree (curl the file / grep the source before chasing ghosts).
 5. **Servers run `background=true`** in agent terminals — a foreground
-   server gets killed at timeout, leaving a half-dead socket.
+   server gets killed at timeout, leaving a half-dead socket. Even
+   background sessions can be reaped mid-conversation; for long verification
+   runs, detach instead: `powershell Start-Process ... -WindowStyle Hidden
+   -RedirectStandardOutput log -RedirectStandardError errlog` (logs under
+   the scratch dir) so the server survives independently of the terminal.
 6. **Large authored data files are built by script** (execute_code +
    json.dump + pre-write assertions), never hand-written JSON blobs.
 7. **`eval report` NULL-limit:** sqlite3 rejects binding NULL into
@@ -124,6 +133,15 @@ never bare `python` from PATH (first hit is the Hermes venv and drifts).
    caught it here.
 9. **`--db` and `--version` are top-level flags**: `triage.py --db PATH
    serve`, never `serve --db PATH` (argparse rejects the subcommand form).
+10. **Responsive CSS must come after the base rules it overrides** — media
+    queries add no specificity, so a later base rule (e.g. `.evaltbl`'s
+    grid) silently wins against an earlier `@media` block at equal
+    specificity. The alpha-0.0.3 sweep caught the eval grid keeping 8
+    tracks at 414px because of exactly this.
+11. **The browser caches the dashboard HTML** — the server re-reads
+    index.html per request, but a stale browser copy made fixes look
+    ineffective. Append a cache-busting query (`?cb=N#/route`) before
+    concluding a UI fix "didn't work".
 
 ## Where the truth lives (map)
 

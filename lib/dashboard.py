@@ -30,6 +30,7 @@ from . import autotriage
 from . import db as db_mod
 from . import kb as kb_store
 from . import eval as eval_engine
+from . import simulator
 
 ROOT = Path(__file__).resolve().parent.parent
 INDEX = ROOT / "web" / "index.html"
@@ -52,10 +53,22 @@ def _latest_triage_join(alias="tr"):
 
 
 def summary(conn):
-    """Aggregated counts for the header chips - all in SQL, never hand-summed."""
+    """Aggregated counts for the header chips - all in SQL, never hand-summed.
+
+    alpha-0.0.3 semantics: `untriaged`/`triaged`/`closed` partition the
+    tickets exactly like the queue segments (untriaged + triaged = open,
+    and open + closed = total); `by_priority`/`by_category` describe the
+    OPEN workload. `advised`/`degraded_advice` stay all-ticket audit
+    counts (closed tickets keep their history).
+    """
     one = lambda sql, p=(): conn.execute(sql, p).fetchone()  # noqa: E731
     tickets = one("SELECT COUNT(*) AS c FROM tickets")["c"]
-    triaged = one("SELECT COUNT(DISTINCT ticket_id) AS c FROM triage_results")["c"]
+    closed = one("SELECT COUNT(*) AS c FROM tickets WHERE status = 'closed'")["c"]
+    triaged = one("SELECT COUNT(*) AS c FROM tickets tk"
+                  " WHERE tk.status != 'closed' AND EXISTS ("
+                  "   SELECT 1 FROM triage_results tr"
+                  "   WHERE tr.ticket_id = tk.id)")["c"]
+    untriaged = tickets - closed - triaged
     advised = one("SELECT COUNT(DISTINCT ticket_id) AS c FROM advice")["c"]
     # latest advice row per ticket - superseded (recovered) degraded rows
     # stay in the table as audit history but must not count as degraded
@@ -64,27 +77,32 @@ def summary(conn):
                    "JOIN (SELECT ticket_id, MAX(id) AS mid FROM advice "
                    "     GROUP BY ticket_id) m ON m.mid = a.id "
                    "WHERE a.steps_md LIKE 'needs human review%'")["c"]
+    # open-workload distributions: newest triage row per OPEN ticket
     by_priority = {r["priority"]: r["c"] for r in conn.execute(
         "SELECT tr.priority AS priority, COUNT(*) AS c FROM triage_results tr "
         "JOIN (SELECT ticket_id, MAX(id) AS mid FROM triage_results "
         "      GROUP BY ticket_id) m ON m.mid = tr.id "
+        "JOIN tickets tk ON tk.id = tr.ticket_id AND tk.status != 'closed' "
         "GROUP BY tr.priority ORDER BY tr.priority")}
     by_category = {r["category"]: r["c"] for r in conn.execute(
         "SELECT tr.category AS category, COUNT(*) AS c FROM triage_results tr "
         "JOIN (SELECT ticket_id, MAX(id) AS mid FROM triage_results "
         "      GROUP BY ticket_id) m ON m.mid = tr.id "
+        "JOIN tickets tk ON tk.id = tr.ticket_id AND tk.status != 'closed' "
         "GROUP BY tr.category ORDER BY c DESC")}
     avg_t = one("SELECT AVG(tr.confidence) AS a FROM triage_results tr "
                 "JOIN (SELECT ticket_id, MAX(id) AS mid FROM triage_results "
                 "      GROUP BY ticket_id) m ON m.mid = tr.id")["a"]
     avg_a = one("SELECT AVG(ad.confidence) AS a FROM advice ad "
                 "JOIN (SELECT ticket_id, MAX(id) AS mid FROM advice "
-                "      GROUP BY ticket_id) m ON m.mid = ad.id")["a"]
+                "     GROUP BY ticket_id) m ON m.mid = ad.id")["a"]
     return {
         "version": __version__,
         "tickets": tickets,
         "triaged": triaged,
-        "untriaged": tickets - triaged,
+        "untriaged": untriaged,
+        "closed": closed,
+        "open": tickets - closed,
         "advised": advised,
         "degraded_advice": degraded,
         "by_priority": by_priority,
@@ -95,15 +113,19 @@ def summary(conn):
 
 
 def queue_rows(conn, priority=None, category=None, search=None,
-               triaged=None, limit=200):
+               triaged=None, status=None, limit=200):
     """Priority-sorted queue: triaged first (P1..P4), then untriaged by date.
 
     Each row carries its newest triage + advice state so the UI can render
     status without a second round trip.
+
+    alpha-0.0.3: `status="closed"` lists the completed tickets (newest
+    closed_at first); every other view EXCLUDES closed tickets - completed
+    tickets leave the work queue and live in their own segment.
     """
     limit = max(1, min(int(limit), 500))
     q = ("SELECT tk.id, tk.subject, tk.requester, tk.requester_vip, "
-         "tk.created_at, tk.status, tk.source, "
+         "tk.created_at, tk.status, tk.closed_at, tk.source, "
          "tr.category, tr.subcategory, tr.priority, tr.sla_target, "
          "tr.confidence, tr.model, tr.prompt_version, "
          "ad.id IS NOT NULL AS has_advice, "
@@ -115,6 +137,14 @@ def queue_rows(conn, priority=None, category=None, search=None,
          "                               WHERE ticket_id = tk.id) "
          "WHERE 1=1")
     p = []
+    if status == "closed":
+        q += " AND tk.status = 'closed'"
+    else:
+        q += " AND tk.status != 'closed'"
+        if triaged == "yes":
+            q += " AND tr.ticket_id IS NOT NULL"
+        elif triaged == "no":
+            q += " AND tr.ticket_id IS NULL"
     if priority:
         q += " AND tr.priority = ?"
         p.append(priority)
@@ -124,15 +154,18 @@ def queue_rows(conn, priority=None, category=None, search=None,
     if search:
         q += " AND (tk.subject LIKE ? OR tk.body LIKE ? OR tk.requester LIKE ?)"
         p += [f"%{search}%"] * 3
-    if triaged == "yes":
-        q += " AND tr.ticket_id IS NOT NULL"
-    elif triaged == "no":
-        q += " AND tr.ticket_id IS NULL"
-    # Sort key must stay TEXT throughout: SQLite orders integers before text
-    # regardless of value, so a numeric 5 for untriaged would leapfrog '1'-'4'.
-    q += (" ORDER BY CASE WHEN tr.priority IS NULL THEN '9' "
-          "ELSE substr(tr.priority, 2) END, tk.created_at DESC, tk.id DESC "
-          "LIMIT ?")
+    if status == "closed":
+        # Completed segment: most recently closed first (NULL closed_at -
+        # hand-closed legacy rows - sort last, then id descending).
+        q += (" ORDER BY tk.closed_at DESC, tk.id DESC "
+              "LIMIT ?")
+    else:
+        # Sort key must stay TEXT throughout: SQLite orders integers before
+        # text regardless of value, so a numeric 5 for untriaged would
+        # leapfrog '1'-'4'.
+        q += (" ORDER BY CASE WHEN tr.priority IS NULL THEN '9' "
+              "ELSE substr(tr.priority, 2) END, tk.created_at DESC, tk.id DESC "
+              "LIMIT ?")
     p.append(limit)
     rows = [dict(r) for r in conn.execute(q, p).fetchall()]
     for r in rows:
@@ -142,11 +175,7 @@ def queue_rows(conn, priority=None, category=None, search=None,
 
 
 def _normalize_ticket_id(conn, id_arg):
-    row = conn.execute("SELECT * FROM tickets WHERE id = ?", (id_arg,)).fetchone()
-    if row is None and str(id_arg).isdigit():
-        row = conn.execute("SELECT * FROM tickets WHERE id = ?",
-                           (f"T-{int(id_arg):04d}",)).fetchone()
-    return row
+    return db_mod.lookup_ticket(conn, id_arg)
 
 
 def ticket_detail(conn, id_arg):
@@ -272,6 +301,7 @@ def tab_watchdog(srv, timeout):
 class Handler(BaseHTTPRequestHandler):
     server_ref = None
     worker_ref = None
+    sim_ref = None
     last_ping = time.time()
     tab_gone = False
 
@@ -327,6 +357,7 @@ class Handler(BaseHTTPRequestHandler):
                     category=(qs.get("category") or [None])[0],
                     search=(qs.get("search") or [None])[0],
                     triaged=(qs.get("triaged") or [None])[0],
+                    status=(qs.get("status") or [None])[0],
                     limit=int((qs.get("limit") or ["200"])[0] or 200)))
         elif path.startswith("/api/ticket/"):
             tid = unquote(path[len("/api/ticket/"):]).strip()
@@ -363,6 +394,17 @@ class Handler(BaseHTTPRequestHandler):
             state = (worker.state() if worker is not None
                      else {"batch": None, "last_tick": None,
                            "thread_alive": False})
+            self._json({"settings": settings, "state": state,
+                        "version": __version__})
+        elif path == "/api/simulate":
+            with get_conn() as conn:
+                settings = simulator.get_settings(conn)
+                worker = Handler.sim_ref
+                state = (worker.state(conn) if worker is not None
+                         else {"totals": {}, "events": [],
+                               "last_event": None, "last_tick": None,
+                               "thread_alive": False,
+                               "pool": {"total": 0, "used": 0}})
             self._json({"settings": settings, "state": state,
                         "version": __version__})
         else:
@@ -417,6 +459,62 @@ class Handler(BaseHTTPRequestHandler):
                 started = True
             self._json({"ok": True, "settings": settings,
                         "tick_started": started})
+        elif path.startswith("/api/ticket/") and path.endswith("/status"):
+            # alpha-0.0.3: close / reopen a ticket (completed section)
+            tid = unquote(path[len("/api/ticket/"):-len("/status")]).strip()
+            if not tid or "/" in tid or len(tid) > 32:
+                return self._json({"error": "bad ticket id"}, 400)
+            length = int(self.headers.get("Content-Length") or 0)
+            try:
+                body = json.loads(self.rfile.read(length)) if length else {}
+            except ValueError:
+                return self._json({"error": "bad JSON body"}, 400)
+            if not isinstance(body, dict):
+                return self._json({"error": "bad JSON body"}, 400)
+            status = body.get("status")
+            if status not in db_mod.VALID_STATUSES + db_mod.OPEN_ALIASES:
+                return self._json(
+                    {"error": "status must be 'closed' or 'open'"}, 400)
+            with get_conn() as conn:
+                try:
+                    ticket = db_mod.set_ticket_status(conn, tid, status)
+                except ValueError as e:
+                    return self._json({"error": str(e)}, 400)
+            if ticket is None:
+                return self._json({"error": f"ticket {tid} not found"}, 404)
+            self._json({"ok": True,
+                        "ticket": {"id": ticket["id"],
+                                   "status": ticket["status"],
+                                   "closed_at": ticket["closed_at"]}})
+        elif path == "/api/simulate":
+            length = int(self.headers.get("Content-Length") or 0)
+            try:
+                body = json.loads(self.rfile.read(length)) if length else {}
+            except ValueError:
+                return self._json({"error": "bad JSON body"}, 400)
+            if not isinstance(body, dict):
+                return self._json({"error": "bad JSON body"}, 400)
+            with get_conn() as conn:
+                try:
+                    settings = simulator.set_settings(
+                        conn,
+                        enabled=(body["enabled"]
+                                 if isinstance(body.get("enabled"), bool)
+                                 else None),
+                        interval_s=(body["interval_s"]
+                                    if body.get("interval_s") is not None
+                                    else None))
+                except (ValueError, TypeError) as e:
+                    return self._json({"error": str(e)}, 400)
+            started = False
+            if body.get("run_now") and Handler.sim_ref is not None:
+                # Async like the auto-triage worker: the UI button never
+                # hangs on an engine call; poll /api/simulate for the event.
+                threading.Timer(0.1, Handler.sim_ref.tick,
+                                kwargs={"force": True}).start()
+                started = True
+            self._json({"ok": True, "settings": settings,
+                        "tick_started": started})
         else:
             self._json({"error": "not found"}, 404)
 
@@ -448,6 +546,10 @@ def serve(host="127.0.0.1", port=DEFAULT_PORT, tab_timeout=90,
     # default OFF - enable it from Settings (#/settings) or POST /api/autotriage.
     Handler.worker_ref = autotriage.AutoTriageWorker(DB_PATH)
     Handler.worker_ref.start()
+    # Usage simulator (alpha-0.0.3): same lifecycle contract - default OFF,
+    # enable from the Simulation page (#/sim) or POST /api/simulate.
+    Handler.sim_ref = simulator.SimulatorWorker(DB_PATH)
+    Handler.sim_ref.start()
     if open_browser:
         webbrowser.open(url)
     if tab_timeout > 0:
@@ -458,6 +560,7 @@ def serve(host="127.0.0.1", port=DEFAULT_PORT, tab_timeout=90,
               f"(stops when the tab closes; backstop {tab_timeout}s)")
         print("No shutdown button: close the tab and the server stops by itself.")
         print("Auto-triage worker: OFF by default - enable in Settings (#/settings).")
+        print("Usage simulator: OFF by default - start it on the Simulation page (#/sim).")
     try:
         srv.serve_forever()
     except KeyboardInterrupt:
@@ -465,6 +568,8 @@ def serve(host="127.0.0.1", port=DEFAULT_PORT, tab_timeout=90,
     finally:
         if Handler.worker_ref is not None:
             Handler.worker_ref.stop()
+        if Handler.sim_ref is not None:
+            Handler.sim_ref.stop()
         srv.server_close()
     if sys.stdout is not None:
         print("Stopped.")

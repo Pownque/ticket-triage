@@ -1,0 +1,282 @@
+[
+  {
+    "id": "SI-101",
+    "subject": "Zoom calls drop every few minutes since Monday",
+    "body": "Working from home since Monday and every video call drops after 3-5 minutes. Audio alone is fine, it's when the camera turns on. Tried reinstalling Zoom and restarting the router. Two client meetings this week were ruined by this. Laptop is a company Dell, Windows 11.",
+    "requester": "Priya Raman",
+    "vip": false,
+    "category_hint": "network",
+    "style": "detailed",
+    "detail": "full"
+  },
+  {
+    "id": "SI-102",
+    "subject": "VPN account locked out after vacation",
+    "body": "Back from 2 weeks PTO and my VPN account says disabled. IT portal says contact helpdesk. I have a deployment tonight and need VPN to access the admin console. Please don't tell me to wait 24 hours for AD sync, I've seen the ticket about that.",
+    "requester": "Marcus Webb",
+    "vip": true,
+    "category_hint": "access-credentials",
+    "style": "terse-annoyed",
+    "detail": "full"
+  },
+  {
+    "id": "SI-103",
+    "subject": "Phishing email posing as CEO asking for gift cards",
+    "body": "Got an email from what looks like our CEO's address (but the display name is off by one letter) asking me to buy Apple gift cards for 'client appreciation' and wire the codes. I did not reply. Reporting it because my buddy in security said to. Screenshot attached in the original mail client, can forward the .eml if needed.",
+    "requester": "Elena Vasquez",
+    "vip": false,
+    "category_hint": "security",
+    "style": "detailed",
+    "detail": "full"
+  },
+  {
+    "id": "SI-104",
+    "subject": "Laptop battery dead every morning despite shutdown",
+    "body": "My work laptop goes from 60% to 5% overnight even though I shut it down completely (not sleep). Did this for about 3 weeks. Battery health report says condition 'Normal'. Charger light on the brick is green when plugged in.",
+    "requester": "Tom Okafor",
+    "vip": false,
+    "category_hint": "hardware",
+    "style": "messy/terse",
+    "detail": "partial"
+  },
+  {
+    "id": "SI-105",
+    "subject": "Access to support alias mailbox for new hire",
+    "body": "Starting Monday in the billing team. She needs delegate access to support@ and the shared 'Invoices' calendar to book collection calls. What's the process? Manager approved it already, just don't know the form/route.",
+    "requester": "Dana Whitfield",
+    "vip": false,
+    "category_hint": "email-calendar",
+    "style": "terse",
+    "detail": "full"
+  },
+  {
+    "id": "SI-106",
+    "subject": "Boardroom projector won't connect - big client demo tomorrow 9am",
+    "body": "Room 4 (the big boardroom) projector shows 'no signal' on both the HDMI and the wireless casting. Laptop detects a second display but the panel stays black. Tried two different laptops. We have the Acme Corp demo tomorrow at 9 and this room is the only one with the layout we need. Urgent?",
+    "requester": "Sofia Marchetti",
+    "vip": true,
+    "category_hint": "facilities-other",
+    "style": "detailed-urgent",
+    "detail": "full"
+  },
+  {
+    "id": "SI-107",
+    "subject": "Excel crashes when opening the March revenue workbook",
+    "body": "file: \\\\files\\finance\\march-revenue.xlsx - opens fine for everyone else on the team, crashes Excel with 'we found a problem with content' only on my machine. Tried clearing temp files and repairing Office. Same file, same office, different result. Any idea?",
+    "requester": "Jae Park",
+    "vip": false,
+    "category_hint": "software",
+    "style": "messy/terse",
+    "detail": "partial"
+  },
+  {
+    "id": "SI-108",
+    "subject": "Wi-Fi keeps dropping in the east wing",
+    "body": "Every afternoon around 2pm the wifi in the east wing (cubicles 40-56) drops for everyone for a few minutes, then comes back. Happened Tuesday, Wednesday, today. Other floors are fine. Is there a scheduled thing running? It's bad on video calls.",
+    "requester": "Rob Lacey",
+    "vip": false,
+    "category_hint": "network",
+    "style": "detailed",
+    "detail": "full"
+  },
+  {
+    "id": "SI-109",
+    "subject": "New phone - can't get past MFA",
+    "body": "Got a new phone over the weekend, wiped the old one. Now the authenticator app is gone and the SMS codes aren't arriving (old number still on file?). I'm locked out of email and VPN. HR says it's a same-day thing to fix? What do you need from me - passport? manager email?",
+    "requester": "Aisha Coleman",
+    "vip": false,
+    "category_hint": "access-credentials",
+    "style": "messy/terse",
+    "detail": "partial"
+  },
+  {
+    "id": "SI-110",
+    "subject": "Docked monitor flickers randomly",
+    "body": "Dell U2723QE on the WD22 dock flickers for a second every few minutes, worse when the CPU is under load. Cable swapped, different port on the dock, same. External monitor via HDMI directly to the laptop = no flicker, so is the dock cooked or is it a driver/firmware thing?",
+    "requester": "Henrik Johansson",
+    "vip": false,
+    "category_hint": "hardware",
+    "style": "detailed",
+    "detail": "full"
+  },
+  {
+    "id": "SI-111",
+    "subject": "Laptop stolen from locked car - need containment",
+    "body": "My work laptop was taken from my car over the weekend (window was up, car was locked, nothing forced - they grabbed it in the parking garage). Police report filed, number in the original email to facilities. I need the device disabled/wiped and any sessions it had terminated. It had local cached files from the project folder but nothing I can't redo. What's the timeline for containment?",
+    "requester": "Grace Adeyemi",
+    "vip": true,
+    "category_hint": "security",
+    "style": "detailed",
+    "detail": "full"
+  },
+  {
+    "id": "SI-112",
+    "subject": "Acrobat reader stuck 'updating' for a week",
+    "body": "Adobe Acrobat Reader has been showing 'Updating Adobe Reader... progress bar' since last Thursday. It never finishes, PDFs won't open until I kill it via task manager, then it starts the update again. Version shows 24.001.2. What's the clean reinstall route? I have signed PDFs to review today.",
+    "requester": "Bill Haddad",
+    "vip": false,
+    "category_hint": "software",
+    "style": "terse",
+    "detail": "full"
+  },
+  {
+    "id": "SI-113",
+    "subject": "Calendar shows wrong times for our London colleagues",
+    "body": "Invites I send to the London team display at the wrong hour for them (they see 2am for a 9am NY call). Their own calendars are fine, it's something about how my invites are generated - happens in Outlook desktop and in the web app. Started after the October update?",
+    "requester": "Ingrid Fischer",
+    "vip": false,
+    "category_hint": "email-calendar",
+    "style": "detailed",
+    "detail": "full"
+  },
+  {
+    "id": "SI-114",
+    "subject": "Badge reader rejects my badge at north entrance",
+    "body": "My badge worked yesterday, today the north entrance reader flashes red every time. Tried twice more this morning - same. Colleague next to me badges in fine with the same reader. Is my badge degaussed or do I need a new one? I'm locked out of the building otherwise.",
+    "requester": "Omar Haddad",
+    "vip": false,
+    "category_hint": "facilities-other",
+    "style": "messy/terse",
+    "detail": "partial"
+  },
+  {
+    "id": "SI-115",
+    "subject": "Internal wiki unreachable over VPN from home",
+    "body": "VPN connects fine (I can reach file shares and the HR portal) but wiki.internal.corp times out in the browser and via curl. Worked last week. Did the wiki move? Colleague on VPN at home says same for her. Not urgent-big but I need the runbook for tonight's maintenance window.",
+    "requester": "Chen Wei",
+    "vip": false,
+    "category_hint": "network",
+    "style": "detailed",
+    "detail": "full"
+  },
+  {
+    "id": "SI-116",
+    "subject": "Laptop keyboard repeating letters",
+    "body": "The 'l' key repeats on its own - typing 'hello' comes out 'helllooo' sometimes, and it does it when I'm not even touching that key. External keyboard works fine so it's the built-in one. It's a 6-month-old Latitude. Warranty swap or is this a driver/firmware thing?",
+    "requester": "Yuki Tanaka",
+    "vip": false,
+    "category_hint": "hardware",
+    "style": "messy/terse",
+    "detail": "partial"
+  },
+  {
+    "id": "SI-117",
+    "subject": "Onboarding 3 new analysts Monday - accounts + licenses needed",
+    "body": "Three new data analysts start Monday (names + start docs in the attached onboarding sheet - manager is the approver, already signed). They need: AD accounts, MFA enrolled, Power BI Pro licenses, and access to the 'analytics-share' group. What's the lead time on this? Last cohort took 9 days and missed day one.",
+    "requester": "Marcus Webb",
+    "vip": true,
+    "category_hint": "access-credentials",
+    "style": "detailed",
+    "detail": "full"
+  },
+  {
+    "id": "SI-118",
+    "subject": "Outlook search finds nothing from last month",
+    "body": "Search in Outlook (desktop, cached mode) returns zero results for anything older than about 3 weeks, even for emails I know are in the folder. Web access finds them fine. Rebuilding the index didn't help (it's been rebuilding for 2 days lol). Slider is set to 'All'.",
+    "requester": "Fatima Al-Rashid",
+    "vip": false,
+    "category_hint": "email-calendar",
+    "style": "messy/terse",
+    "detail": "full"
+  },
+  {
+    "id": "SI-119",
+    "subject": "Pop-up said my computer has a virus and to call a number",
+    "body": "A full-screen pop-up appeared saying 'YOUR COMPUTER IS INFECTED - CALL MICROSOFT SUPPORT AT [number]' with a scary list of error codes and it locked my browser tab. I didn't call anything and force-closed it. Nothing seems wrong now but I ran a scan anyway, all clear. Should I be worried? Did it install anything? This is the second one this month at this desk.",
+    "requester": "Gail Okonkwo",
+    "vip": false,
+    "category_hint": "security",
+    "style": "detailed-worried",
+    "detail": "full"
+  },
+  {
+    "id": "SI-120",
+    "subject": "External email bouncing with 550 - client's domain",
+    "body": "Emails to @bellweather-logistics.com bounce with '550 5.7.1 Message rejected due to policy'. Worked until yesterday. Our other external domains are fine. Did our mail filter start blocking them, or is it their side? I need to send the contract today.",
+    "requester": "Nate Fitzgerald",
+    "vip": false,
+    "category_hint": "email-calendar",
+    "style": "terse",
+    "detail": "full"
+  },
+  {
+    "id": "SI-121",
+    "subject": "5th floor wired drops at 10 Mbps",
+    "body": "The wired ports in the 5th floor open area (desks 5.30-5.44) negotiate at 100 Mbps half duplex and real-world speeds are ~10 Mbps, while the same laptops on 4 floors get gigabit. Swapped patch cables and switch port, same result. Is the run bad or is the switch uplink saturated?",
+    "requester": "Lena Novak",
+    "vip": false,
+    "category_hint": "network",
+    "style": "detailed",
+    "detail": "full"
+  },
+  {
+    "id": "SI-122",
+    "subject": "Charge light off - laptop won't charge",
+    "body": "Latitude 5440, charger brick light is off (green when I plug it into the wall alone... no wait, it's off entirely). Tried the other USB-C port and a different cable from the locker. Battery is at 4% and holding. Is the charger dead or the charging port? I have travel Monday.",
+    "requester": "Diego Ramirez",
+    "vip": false,
+    "category_hint": "hardware",
+    "style": "messy/terse",
+    "detail": "partial"
+  },
+  {
+    "id": "SI-123",
+    "subject": "Standing desk in office 214 stuck mid-height",
+    "body": "The sit-stand desk in 214 (the corner office, books everywhere) is stuck at about halfway up. The controller shows an error code E-04 when I press up or down. Facilities ticket or is there a reset button under the lip? It's wedged with a monitor arm on it so I can't work around it.",
+    "requester": "Anita Desai",
+    "vip": false,
+    "category_hint": "facilities-other",
+    "style": "detailed",
+    "detail": "full"
+  },
+  {
+    "id": "SI-124",
+    "subject": "Screen share shows black to everyone in Teams",
+    "body": "When I share my screen in Teams meetings, everyone else sees a black box (my own preview shows the share fine). Audio sharing works. Happens in all meetings, both the new and classic Teams. PowerPoint works, browser doesn't. Did an update break this? Surface laptop, Win 11.",
+    "requester": "Kofi Mensah",
+    "vip": false,
+    "category_hint": "software",
+    "style": "detailed",
+    "detail": "full"
+  },
+  {
+    "id": "SI-125",
+    "subject": "Password reset link always says expired",
+    "body": "Requested a password reset 4 times, every link says 'this link has expired' instantly. Same for the SMS code route - the code arrives but says invalid when I enter it. Browser: tried Edge and Chrome, incognito too. I can still log in with the old password, I just want to change it before the policy rotation nags me again.",
+    "requester": "Paula Nowak",
+    "vip": false,
+    "category_hint": "access-credentials",
+    "style": "detailed",
+    "detail": "full"
+  },
+  {
+    "id": "SI-126",
+    "subject": "Login alert from another country - was that me?",
+    "body": "Got a 'new sign-in detected' alert at 3am from an IP in a country I've never been to (the alert email lists Sofia, BG). It says the sign-in was blocked. I didn't travel, no VPN use at 3am. Should I change my password proactively or is the block enough? Also - how do I see all my recent sign-ins?",
+    "requester": "Viktor Petrov",
+    "vip": false,
+    "category_hint": "security",
+    "style": "detailed-worried",
+    "detail": "full"
+  },
+  {
+    "id": "SI-127",
+    "subject": "Add contractor to the vendor-updates distribution list",
+    "body": "We have a contractor (through TechServe, through end of Q2) who needs to be on vendor-updates@ so she gets the maintenance windows. Her manager (in procurement) is the approver. Do I add her via the groups portal or does that list need owner approval each time? It's 15 people now, she'd be 16.",
+    "requester": "Gwen Shang",
+    "vip": false,
+    "category_hint": "email-calendar",
+    "style": "terse",
+    "detail": "full"
+  },
+  {
+    "id": "SI-128",
+    "subject": "Floor 3 printer queue jammed - 'offline' for everyone",
+    "body": "The floor 3 printer (the big Xerox near the copy room) shows offline for everyone since this morning. Jobs are stuck in the queue (about 40 of them, including the all-hands deck prints). Power-cycled it at the wall, same. Other floor printers fine. Is the print server service down or is the printer's network drop dead?",
+    "requester": "Carlos Mendez",
+    "vip": false,
+    "category_hint": "facilities-other",
+    "style": "detailed-urgent",
+    "detail": "full"
+  }
+]

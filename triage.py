@@ -14,6 +14,7 @@ import argparse
 import json
 import os
 import sys
+import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 if HERE not in sys.path:
@@ -23,6 +24,7 @@ from lib import db, generator, importer, views  # noqa: E402
 from lib import dashboard  # noqa: E402
 from lib import kb as kb_store  # noqa: E402
 from lib import llm as llm_client, recommend as reco_engine  # noqa: E402
+from lib import simulator as sim_engine_mod  # noqa: E402
 from lib import triage as triage_engine  # noqa: E402
 from lib import eval as eval_engine  # noqa: E402
 from lib import __version__  # noqa: E402
@@ -429,6 +431,54 @@ def cmd_serve(args):
                     open_browser=args.open)
 
 
+def cmd_simulate(args):
+    """Headless run of the usage simulator: N ticks of simulated
+    dashboard usage (intake / triage / advise / close / reopen)."""
+    conn, path = open_db(args)
+    cfg = llm_client.load_config()
+    actions = None
+    if args.actions:
+        actions = [a.strip() for a in args.actions.split(",") if a.strip()]
+    try:
+        engine = sim_engine_mod.SimEngine(
+            seed=args.seed, actions=actions,
+            chat_fn=lambda messages: llm_client.chat(messages, cfg),
+            advise_chat_fn=lambda messages: llm_client.chat(
+                messages, cfg, max_tokens=cfg.get("advise_max_tokens")))
+    except ValueError as e:
+        print(str(e))
+        conn.close()
+        sys.exit(1)
+    seed_label = args.seed if args.seed is not None else "random"
+    print(f"simulating helpdesk usage: {args.ticks} tick(s), seed={seed_label}, "
+          f"actions={','.join(engine._actions)}")
+    for n in range(1, args.ticks + 1):
+        ev = engine.tick(conn, cfg=cfg)
+        tag = ev.get("action") or "idle"
+        line = f"[{n}/{args.ticks}] {ev.get('at', '')} {tag}"
+        if ev.get("skipped"):
+            line += f" SKIPPED ({ev['skipped']})"
+            if ev.get("detail"):
+                line += f": {ev['detail']}"
+        elif ev.get("detail"):
+            line += f" - {ev['detail']}"
+        print(line, flush=True)
+        if args.interval > 0 and n < args.ticks:
+            time.sleep(args.interval)
+    s = engine.state(conn)
+    totals = s["totals"]
+    print()
+    if totals:
+        print("totals: " + ", ".join(f"{k}={v}" for k, v in sorted(totals.items())))
+    else:
+        print("totals: no successful actions")
+    pool = s.get("pool") or {}
+    if pool:
+        print(f"intake pool: {pool['used']}/{pool['total']} used")
+    print(f"DB now: {db.count_tickets(conn)} ticket(s) at {path}")
+    conn.close()
+
+
 def build_parser():
     p = argparse.ArgumentParser(
         prog="triage.py",
@@ -512,8 +562,22 @@ def build_parser():
     s.add_argument("--force", action="store_true", help="re-recommend even if cached")
     s.set_defaults(fn=cmd_recommend)
 
+    s = sub.add_parser("simulate",
+                       help="simulate dashboard usage: ingest, triage, advise,"
+                            " close, reopen (headless)")
+    s.add_argument("--ticks", type=int, default=8,
+                   help="simulated user actions to run (default 8)")
+    s.add_argument("--interval", type=float, default=2.0,
+                   help="seconds between ticks for pacing (default 2; 0 = no pause)")
+    s.add_argument("--seed", type=int, default=None,
+                   help="RNG seed for reproducible runs (default: random)")
+    s.add_argument("--actions", default=None,
+                   help="comma-separated action subset: intake,triage,advise,"
+                        "close,reopen (default: all)")
+    s.set_defaults(fn=cmd_simulate)
+
     s = sub.add_parser("serve",
-                       help="dashboard web UI (read-only; stops when the tab closes)")
+                       help="dashboard web UI (stops when the tab closes)")
     s.add_argument("--port", type=int, default=dashboard.DEFAULT_PORT,
                    help=f"port (default {dashboard.DEFAULT_PORT})")
     s.add_argument("--host", default="127.0.0.1")

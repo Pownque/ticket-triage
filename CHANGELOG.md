@@ -4,6 +4,62 @@ Build history for ticket-triage. Convention (locked in alpha-0.0.2, PLAN.md §18
 every release is a commit on `main` + an annotated git tag + an entry here.
 Pre-alpha work is logged in PLAN.md §18 (the append-only decision log).
 
+## [alpha-0.0.3] — 2026-12-11
+
+Owner's second change list: build-label placement, responsive layout, a
+Completed-tickets lifecycle, and a usage simulator that drives the real
+pipeline like a second helpdesk user.
+
+### Added
+- **Build number under the author credit**: the sidebar footer reads
+  "Built by Seth Luksik" with "ticket-triage · alpha-0.0.3" directly
+  beneath it (bottom-left, every page).
+- **Completed segment**: Mark completed on a ticket page (or a simulator
+  close) moves the ticket to a new Completed queue segment sorted by close
+  time; Reopen returns it to the open queue. Closed tickets leave every
+  work queue — auto-triage, advise batches, the CLI queue, the dashboard —
+  and are excluded from the open-workload stats.
+- **Usage simulator** (`#/sim` page + `triage.py simulate`): a dashboard
+  worker that plays a second helpdesk user — one weighted-random action
+  per tick (intake 30 / triage 30 / advise 15 / close 20 / reopen 5),
+  every write through the real pipeline. New tickets are ingested from a
+  28-entry intake pool (`corpus/sim_intake.json`), triaged and advised
+  through the cached engine path, worked tickets closed, closed ones
+  occasionally reopened. Same contract as the auto-triage worker: default
+  OFF, settings persisted in the DB, single-flight lock, engine-probe
+  skip, lives and dies with the tab. The page shows a live activity feed
+  with per-action chips, totals, and pool usage.
+- **Responsive layout**: no sideways scrolling from 1920px down to 414px
+  (verified by a 12-width × 7-route browser sweep with fresh reloads).
+  Queue tables shed low-priority columns at fixed breakpoints (sla → conf
+  → source → created → category → requester → fix) with `table-layout:
+  fixed` so the subject column ellipsizes instead of overflowing; the eval
+  grid tightens at phone widths; stats chip rows wrap everywhere; the
+  stacked top bar (≤980px, half-split and portrait) gives chips and the
+  footer their own full-width lines.
+
+### Changed
+- Schema v3 (additive): `tickets.closed_at` stamped on close, cleared on
+  reopen; existing databases migrate in place (verified on a 71-ticket
+  copy — all tickets, triage and advice rows intact).
+- `/api/summary` partitions open vs closed (`untriaged + triaged = open`,
+  `open + closed = total`); priority/category breakdowns describe the open
+  workload; `advised`/`degraded_advice` stay all-ticket audit counts.
+- `/api/queue` accepts `status=closed` for the Completed segment; the
+  default and `status=open` views exclude closed tickets.
+- New endpoints: `/api/simulate` (GET settings+state, POST toggle /
+  interval 5–600 s / run-now) and `/api/ticket/<id>/status` (close/reopen;
+  bare ticket numbers resolve).
+
+### Internal
+- 44 new phase-8 tests — the suite is now **179 tests** (phases 1–5,
+  7–8), still no LLM/network (~9 s).
+- Live smoke on a throwaway DB copy at :8767 (the owner's :8766 instance
+  untouched): migration preserved 71 tickets; close → Completed segment →
+  reopen round-trip; simulator ticks ingested T-0072…T-0075, advised
+  T-0009 with 2 citations, closed T-0050 through the real engine, with
+  sidebar counts moving live.
+
 ## [alpha-0.0.2] — 2026-12-11
 
 UI/UX pass after the finished alpha: settings + themes, split queues,

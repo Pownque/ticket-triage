@@ -235,12 +235,14 @@ def advise_ticket(conn, row, chat_fn, *, model, k=3, force=False,
 
 def batch_candidates(conn, prompt_version, model, limit=10):
     """Triaged tickets without advice for this (prompt_version, model),
-    highest priority first (P1 before P2...), oldest-created within a tier."""
+    highest priority first (P1 before P2...), oldest-created within a tier.
+    Closed (completed) tickets are out of the work queue (alpha-0.0.3)."""
     return conn.execute(
         "SELECT t.* FROM tickets t"
         " JOIN triage_results r ON r.ticket_id = t.id"
         " WHERE r.id = (SELECT MAX(id) FROM triage_results r2"
         "                WHERE r2.ticket_id = t.id)"
+        " AND t.status != 'closed'"
         " AND t.id NOT IN (SELECT ticket_id FROM advice"
         "                   WHERE prompt_version = ? AND model = ?)"
         " ORDER BY CASE r.priority WHEN 'P1' THEN 1 WHEN 'P2' THEN 2"

@@ -6,4 +6,4 @@ payloads, and the UI footer. Release convention (PLAN.md §18): bump here,
 add a CHANGELOG.md entry, and cut an annotated git tag together.
 """
 
-__version__ = "alpha-0.0.2"
+__version__ = "alpha-0.0.3"

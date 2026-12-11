@@ -18,7 +18,7 @@ Python 3 stdlib only — no pip installs, no build step, no framework.
 | Audience | Evidence in this repo |
 |---|---|
 | **IT support / helpdesk** | 7-category taxonomy · P1–P4 priority matrix with SLA targets (1 h / 4 h / 1 bd / 3 bd) · escalation paths · 19 KB runbooks researched from vendor-documented procedures (every article cited) · "ask the requester" questions when a ticket lacks detail · security-floor and VIP rules |
-| **AI / development** | Provider-agnostic LLM client (stdlib `urllib`, local-default, any OpenAI-compatible endpoint) · structured JSON outputs with validation → retry → graceful degrade · deterministic rules layer over model output ("AI proposes, rules dispose", every override logged) · citation grounding (ungrounded KB citations dropped) · prompt versioning + result caching · golden-set eval harness with calibration metrics · 135 tests, no network required |
+| **AI / development** | Provider-agnostic LLM client (stdlib `urllib`, local-default, any OpenAI-compatible endpoint) · structured JSON outputs with validation → retry → graceful degrade · deterministic rules layer over model output ("AI proposes, rules dispose", every override logged) · citation grounding (ungrounded KB citations dropped) · prompt versioning + result caching · golden-set eval harness with calibration metrics · 179 tests, no network required |
 | **Process** | Phase-gated plan with acceptance criteria · append-only decision log · per-phase live acceptance against the real engine · documented build process (`docs/DECISIONS.md`, `PLAN.md` §18) — the AI-assisted workflow is itself the artifact |
 
 ## Architecture
@@ -114,6 +114,11 @@ without an engine: results are cached and the dashboard is read-only.
     # window; a second click just re-opens the browser tab — the port probe
     # handles it)
 
+    # 6. simulate a second helpdesk user (alpha-0.0.3): weighted-random
+    #    actions through the real pipeline — ingest, triage, advise, close,
+    #    reopen. Same worker the dashboard's #/sim page drives.
+    python triage.py simulate --ticks 5 --interval 2
+
 A pre-built demo database ships with this workspace (`data/tickets.db`,
 git-ignored): 71 tickets, 47 triaged, 41 advised, three eval runs — the
 dashboard and every read command work immediately, engine or not. On a
@@ -167,10 +172,11 @@ Database path: `data/tickets.db` (override with `--db` or env
                      `--version` = build label)
     lib/             db schema · generator · importer · views · llm client ·
                      triage + recommend engines · kb store · eval harness ·
-                     dashboard · auto-triage worker
+                     dashboard · auto-triage worker · usage simulator
     web/             index.html — single-file gilded dashboard UI
-                     (queue / ticket detail / KB browser / eval / settings /
-                     about; dark + warm-paper light theme)
+                     (queue / ticket detail / KB browser / eval / simulation /
+                     settings / about; dark + warm-paper light theme;
+                     responsive from 1920px down to phone width)
     kb/              knowledge-base runbooks (markdown, source of truth; `kb sync`)
     corpus/          authored seed tickets + golden_set.json (committed source data)
     config/          llm.json · triage_rules.json · column_maps.json (editable JSON)
@@ -180,12 +186,12 @@ Database path: `data/tickets.db` (override with `--db` or env
 
 ## Tests
 
-    python tests/test_phase1.py    # …through test_phase7.py
+    python tests/test_phase1.py    # …through test_phase8.py
 
-135 tests covering schema, ingestion, rules matrix, caching, grounding,
-degrade paths, eval scoring, dashboard queries, and the auto-triage worker
-— all with injected fake chat functions, so the suite runs in ~8 seconds
-with no engine.
+179 tests covering schema, ingestion, rules matrix, caching, grounding,
+degrade paths, eval scoring, dashboard queries, the auto-triage worker,
+and the completed-ticket lifecycle + usage simulator — all with injected
+fake chat functions, so the suite runs in ~9 seconds with no engine.
 
 ## Data & privacy
 

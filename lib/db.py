@@ -13,7 +13,7 @@ import json
 import re
 import sqlite3
 
-SCHEMA_VERSION = 2
+SCHEMA_VERSION = 3
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS meta (
@@ -32,6 +32,7 @@ CREATE TABLE IF NOT EXISTS tickets (
   created_at    TEXT,
   imported_at   TEXT NOT NULL,
   status        TEXT NOT NULL DEFAULT 'new',
+  closed_at     TEXT,
   raw_json      TEXT
 );
 CREATE INDEX IF NOT EXISTS idx_tickets_status  ON tickets(status);
@@ -145,6 +146,14 @@ def init_db(conn):
         if current < SCHEMA_VERSION:
             # Additive-only upgrades: SCHEMA is all CREATE ... IF NOT EXISTS,
             # so the executescript above already added any new tables.
+            # v2 -> v3 (alpha-0.0.3): tickets.closed_at for the completed
+            # tickets section - ALTER on existing DBs (CREATE IF NOT EXISTS
+            # never touches a table that already exists).
+            if current < 3:
+                cols = {r[1] for r in
+                        conn.execute("PRAGMA table_info(tickets)")}
+                if "closed_at" not in cols:
+                    conn.execute("ALTER TABLE tickets ADD COLUMN closed_at TEXT")
             conn.execute("UPDATE meta SET value = ? WHERE key = 'schema_version'",
                          (str(SCHEMA_VERSION),))
     conn.commit()
@@ -189,3 +198,45 @@ def insert_ticket(conn, *, source, subject, body, requester=None, vip=False,
 
 def count_tickets(conn):
     return conn.execute("SELECT COUNT(*) AS c FROM tickets").fetchone()["c"]
+
+
+# --- ticket status lifecycle (alpha-0.0.3: completed tickets section) ---
+# 'new' is the open state; 'closed' is completed. The API also accepts the
+# alias 'open' for the open state so callers can speak in lifecycle terms.
+VALID_STATUSES = ("new", "closed")
+OPEN_ALIASES = ("new", "open")
+
+
+def _now_iso():
+    return datetime.datetime.now().strftime("%Y-%m-%dT%H:%M:%S")
+
+
+def lookup_ticket(conn, id_arg):
+    """Ticket row by id; bare numbers normalize to the T-NNNN form."""
+    row = conn.execute("SELECT * FROM tickets WHERE id = ?", (id_arg,)).fetchone()
+    if row is None and str(id_arg).isdigit():
+        row = conn.execute("SELECT * FROM tickets WHERE id = ?",
+                           (f"T-{int(id_arg):04d}",)).fetchone()
+    return row
+
+
+def set_ticket_status(conn, id_arg, status):
+    """Close or reopen a ticket. Returns the updated ticket dict, or None
+    when the ticket does not exist. Raises ValueError on an unknown status.
+
+    Closing stamps closed_at; reopening clears it (status back to 'new').
+    """
+    if status == "closed":
+        new_status, closed_at = "closed", _now_iso()
+    elif status in OPEN_ALIASES:
+        new_status, closed_at = "new", None
+    else:
+        raise ValueError(
+            f"status must be 'closed' or one of {OPEN_ALIASES}, got {status!r}")
+    row = lookup_ticket(conn, id_arg)
+    if row is None:
+        return None
+    conn.execute("UPDATE tickets SET status = ?, closed_at = ? WHERE id = ?",
+                 (new_status, closed_at, row["id"]))
+    conn.commit()
+    return dict(lookup_ticket(conn, row["id"]))

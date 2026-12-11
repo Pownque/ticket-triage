@@ -60,7 +60,9 @@
     margin-top: auto; padding-top: 12px; border-top: 1px solid var(--border);
     font-size: 11.5px; color: var(--muted);
   }
-  .sidebar-footer .credit { margin-top: 3px; }
+  /* build number sits directly under the author credit (alpha-0.0.3) */
+  .sidebar-footer .build-line { margin-top: 3px; }
+  .sidebar-footer #ver { color: var(--gold); }
   main#view { flex: 1 1 auto; min-width: 0; padding: 20px 26px 60px; }
   @media (max-width: 980px) {
     body { display: block; }
@@ -83,6 +85,11 @@
   }
   .stat b { color: var(--text); font-weight: 600; }
   .stat.gold b { color: var(--gold); }
+  /* .stats rows are flex everywhere (alpha-0.0.3): the chips are
+     concatenated without whitespace between them, so plain inline flow has
+     no soft-wrap opportunity and a long chip row overflows silently. The
+     sidebar had its own flex rule; eval/about rows needed this one too. */
+  .stats { display: flex; flex-wrap: wrap; gap: 6px; }
 
   .banner {
     position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%);
@@ -101,7 +108,7 @@
     padding: 5px 9px; outline: none;
   }
   input:focus, select:focus { border-color: var(--gold-dim); }
-  input[type="text"] { min-width: 260px; }
+  input[type="text"] { min-width: 260px; max-width: 100%; }
   button { cursor: pointer; }
   button:hover { border-color: var(--gold-dim); color: var(--gold); }
   button:disabled { opacity: .55; cursor: default; }
@@ -132,7 +139,27 @@
   td { padding: 7px 10px; border-bottom: 1px solid var(--s2); vertical-align: top; }
   tr.row { cursor: pointer; }
   tr.row:hover td { background: var(--s2); }
-  td.subject { max-width: 560px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  td.subject { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  /* queue tables: fixed layout so width:100% is actually honored - auto
+     layout let the nowrap subject column's min-content push the table past
+     the viewport at <=1440px (alpha-0.0.3 responsive pass). Column widths
+     live on the col-* classes below; the subject column (no width) absorbs
+     the remainder and ellipsizes. Hidden columns drop out automatically. */
+  #q-results table { table-layout: fixed; }
+  #q-results th, #q-results td { overflow: hidden; text-overflow: ellipsis; }
+  .col-id { width: 62px; }
+  .col-req { width: 150px; }
+  .col-pri { width: 46px; }
+  .col-cat { width: 134px; }
+  .col-sla { width: 78px; }
+  .col-conf { width: 98px; }
+  .col-fix { width: 106px; }
+  .col-created { width: 130px; }
+  .col-source { width: 86px; }
+  .col-closed { width: 132px; }
+  /* KB rows: tag lists are single comma-delimited tokens - let them break
+     when they cannot fit (alpha-0.0.3) */
+  .kb-row { overflow-wrap: anywhere; }
   .chip {
     display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: 12px;
     border: 1px solid var(--border); color: var(--muted); white-space: nowrap;
@@ -212,6 +239,50 @@
     color: var(--muted); font-size: 10.5px; text-transform: uppercase;
     letter-spacing: .4px; border-bottom: 1px solid var(--gold-dim);
   }
+
+  /* --- responsive columns (alpha-0.0.3) ---
+     MUST stay after the base rules they override: media queries add no
+     specificity, so a later base rule (e.g. .evaltbl's grid) would win
+     against an earlier @media block at equal specificity.
+     Tables shed low-priority columns as the viewport narrows so the page
+     never needs sideways scrolling. Two layout regimes:
+       rail  (>= 981px): sidebar 228px + content = vw - 280
+       stack (< 981px):  sidebar becomes a top bar, content = vw - 52
+     Column order of shedding (least important first): sla, conf, source,
+     created, category, requester. The full record always lives on the
+     ticket detail page. */
+  @media (max-width: 1279px) {
+    .col-sla, .col-conf { display: none; }
+  }
+  @media (max-width: 1149px) {
+    .col-req { display: none; }
+  }
+  @media (max-width: 979px) {
+    /* stacked regime: the content area regained the sidebar's width */
+    .col-req { display: table-cell; }
+    .col-source { display: none; }
+    .evaltbl { grid-template-columns: 34px minmax(90px, 1fr) repeat(4, 56px); }
+    .evaltbl .col-model, .evaltbl .col-runat { display: none; }
+  }
+  @media (max-width: 899px) {
+    .col-cat, .col-created { display: none; }
+  }
+  @media (max-width: 639px) {
+    .col-req { display: none; }
+    main#view { padding: 14px 14px 48px; }
+    /* stacked top bar: stats chips + footer get their own full-width lines
+       so a wide chip row can never push past the viewport (alpha-0.0.3) */
+    #sidebar .stats { flex-basis: 100%; }
+    .sidebar-footer { flex-basis: 100%; flex-wrap: wrap; }
+  }
+  @media (max-width: 519px) {
+    .col-fix { display: none; }
+    input[type="text"] { min-width: 0; width: 100%; }
+    /* eval grid: the 979px tracks still overflow a phone-width card, so
+       tighten both tracks and gaps here (alpha-0.0.3) */
+    .evaltbl { grid-template-columns: 26px minmax(60px, 1fr) repeat(4, 46px);
+               gap: 4px 5px; }
+  }
 </style>
 </head>
 <body>
@@ -223,13 +294,14 @@
     <a href="#/queue" id="nav-queue">Queue</a>
     <a href="#/eval" id="nav-eval">Eval</a>
     <a href="#/kb" id="nav-kb">Knowledge Base</a>
+    <a href="#/sim" id="nav-sim">Simulation</a>
     <a href="#/about" id="nav-about">About</a>
     <a href="#/settings" id="nav-settings">Settings</a>
   </nav>
   <div class="stats" id="stats"></div>
   <div class="sidebar-footer">
-    <div>ticket-triage &middot; <span id="ver">&mdash;</span></div>
     <div class="credit">Built by Seth Luksik</div>
+    <div class="build-line">ticket-triage &middot; <span id="ver">&mdash;</span></div>
   </div>
 </aside>
 <div id="banner" class="banner hidden">server unreachable &mdash; reopen the page</div>
@@ -356,6 +428,10 @@ function whoHtml(name, vip) {
   return '<span class="who"><span class="nm">' + esc(name || "?") + "</span>"
     + (vip ? ' <span class="chip vip">VIP</span>' : "") + "</span>";
 }
+// "2026-12-11T09:41:00" -> "2026-12-11 09:41" (alpha-0.0.3)
+function fmtStamp(s) {
+  return esc(String(s || "").replace("T", " ").slice(0, 16));
+}
 
 // --- sidebar stats ---
 async function loadStats() {
@@ -371,6 +447,9 @@ async function loadStats() {
         '<span class="stat"><b>' + s.triaged + "</b> triaged</span>" +
         '<span class="stat gold"><b>' + p1 + "</b> P1</span>" +
         '<span class="stat"><b>' + s.advised + "</b> advised</span>" +
+        (s.closed != null
+          ? '<span class="stat"><b>' + s.closed + "</b> completed</span>"
+          : "") +
         (s.avg_triage_confidence != null
           ? '<span class="stat">triage conf <b>' + s.avg_triage_confidence.toFixed(2) + "</b></span>"
           : "");
@@ -386,8 +465,10 @@ function updateSegCounts() {
   if (!statsCache) return;
   const u = document.getElementById("seg-untri-count");
   const t = document.getElementById("seg-tri-count");
+  const c = document.getElementById("seg-closed-count");
   if (u) u.textContent = statsCache.untriaged != null ? statsCache.untriaged : "…";
   if (t) t.textContent = statsCache.triaged != null ? statsCache.triaged : "…";
+  if (c) c.textContent = statsCache.closed != null ? statsCache.closed : "…";
 }
 
 function showBanner(on) {
@@ -411,6 +492,7 @@ function renderQueue() {
   let h = '<div class="seg">'
     + '<button type="button" id="seg-untri">Untriaged <b id="seg-untri-count">…</b></button>'
     + '<button type="button" id="seg-tri">Triaged <b id="seg-tri-count">…</b></button>'
+    + '<button type="button" id="seg-closed">Completed <b id="seg-closed-count">…</b></button>'
     + "</div>"
     + '<div class="toolbar">'
     + '<input type="text" id="f-search" placeholder="search subject / body / requester…" value="' + esc(q.search) + '">'
@@ -421,6 +503,7 @@ function renderQueue() {
   $view.innerHTML = h;
   document.getElementById("seg-untri").onclick = () => setQueueView("untriaged");
   document.getElementById("seg-tri").onclick = () => setQueueView("triaged");
+  document.getElementById("seg-closed").onclick = () => setQueueView("completed");
   const si = document.getElementById("f-search");
   si.oninput = () => {
     clearTimeout(searchTimer);
@@ -442,6 +525,7 @@ function setQueueView(view) {
   if (view === "untriaged") { q.priority = ""; q.category = ""; }
   document.getElementById("seg-untri").classList.toggle("active", view === "untriaged");
   document.getElementById("seg-tri").classList.toggle("active", view === "triaged");
+  document.getElementById("seg-closed").classList.toggle("active", view === "completed");
   const fEl = document.getElementById("q-filters");
   if (view === "triaged") {
     fEl.innerHTML = select("f-pri", PRIORITIES, q.priority, "any priority")
@@ -459,10 +543,15 @@ async function refreshResults() {
   const el = document.getElementById("q-results");
   if (!el) return;
   const params = new URLSearchParams();
-  params.set("triaged", q.view === "untriaged" ? "no" : "yes");
-  if (q.view === "triaged") {
-    if (q.priority) params.set("priority", q.priority);
-    if (q.category) params.set("category", q.category);
+  if (q.view === "completed") {
+    params.set("status", "closed");
+  } else {
+    params.set("status", "open");
+    params.set("triaged", q.view === "untriaged" ? "no" : "yes");
+    if (q.view === "triaged") {
+      if (q.priority) params.set("priority", q.priority);
+      if (q.category) params.set("category", q.category);
+    }
   }
   if (q.search) params.set("search", q.search);
   let rows;
@@ -470,8 +559,9 @@ async function refreshResults() {
   catch (e) { el.innerHTML = '<div class="card">error: ' + esc(e.message) + "</div>"; return; }
   let h;
   if (q.view === "untriaged") {
-    h = "<table><thead><tr><th>id</th><th>subject</th><th>requester</th>"
-      + "<th>created</th><th>source</th></tr></thead><tbody>";
+    h = "<table><thead><tr><th class=\"col-id\">id</th><th class=\"col-subj\">subject</th>"
+      + "<th class=\"col-req\">requester</th>"
+      + "<th class=\"col-created\">created</th><th class=\"col-source\">source</th></tr></thead><tbody>";
     if (!rows.length) {
       h += '<tr><td colspan="5" class="muted" style="padding:14px 10px">'
         + "queue clear &mdash; nothing waiting for triage</td></tr>";
@@ -480,14 +570,20 @@ async function refreshResults() {
       h += '<tr class="row" data-id="' + esc(r.id) + '">'
         + '<td class="tid">' + esc(r.id) + "</td>"
         + '<td class="subject" title="' + esc(r.subject) + '">' + esc(r.subject) + "</td>"
-        + "<td>" + whoHtml(r.requester, r.requester_vip) + "</td>"
-        + '<td class="muted">' + esc(r.created_at || "—") + "</td>"
-        + '<td class="muted">' + esc(r.source || "—") + "</td></tr>";
+        + '<td class="col-req">' + whoHtml(r.requester, r.requester_vip) + "</td>"
+        + '<td class="muted col-created">' + esc(r.created_at || "—") + "</td>"
+        + '<td class="muted col-source">' + esc(r.source || "—") + "</td></tr>";
     }
     h += "</tbody></table>";
-  } else {
-    h = "<table><thead><tr><th>id</th><th>subject</th><th>requester</th><th>pri</th>"
-      + "<th>category</th><th>sla</th><th>conf</th><th>fix</th></tr></thead><tbody>";
+  } else if (q.view === "triaged") {
+    h = "<table><thead><tr><th class=\"col-id\">id</th><th class=\"col-subj\">subject</th>"
+      + "<th class=\"col-req\">requester</th><th class=\"col-pri\">pri</th>"
+      + "<th class=\"col-cat\">category</th><th class=\"col-sla\">sla</th>"
+      + "<th class=\"col-conf\">conf</th><th class=\"col-fix\">fix</th></tr></thead><tbody>";
+    if (!rows.length) {
+      h += '<tr><td colspan="8" class="muted" style="padding:14px 10px">'
+        + "nothing triaged yet &mdash; run the CLI batch or enable auto-triage</td></tr>";
+    }
     for (const r of rows) {
       let fix;
       if (r.advice_degraded) fix = '<span class="chip p1">REVIEW</span>';
@@ -496,12 +592,31 @@ async function refreshResults() {
       h += '<tr class="row" data-id="' + esc(r.id) + '">'
         + '<td class="tid">' + esc(r.id) + "</td>"
         + '<td class="subject" title="' + esc(r.subject) + '">' + esc(r.subject) + "</td>"
-        + "<td>" + whoHtml(r.requester, r.requester_vip) + "</td>"
+        + '<td class="col-req">' + whoHtml(r.requester, r.requester_vip) + "</td>"
         + "<td>" + chip(r.priority) + "</td>"
-        + "<td>" + (r.category ? '<span class="chip cat">' + esc(r.category) + "</span>" : '<span class="muted">untriaged</span>') + "</td>"
-        + "<td>" + esc(r.sla_target || "—") + "</td>"
-        + "<td>" + confBar(r.confidence) + "</td>"
-        + "<td>" + fix + "</td></tr>";
+        + '<td class="col-cat">' + (r.category ? '<span class="chip cat">' + esc(r.category) + "</span>" : '<span class="muted">untriaged</span>') + "</td>"
+        + '<td class="col-sla">' + esc(r.sla_target || "—") + "</td>"
+        + '<td class="col-conf">' + confBar(r.confidence) + "</td>"
+        + '<td class="col-fix">' + fix + "</td></tr>";
+    }
+    h += "</tbody></table>";
+  } else {
+    // completed (alpha-0.0.3): closed tickets, newest closed_at first
+    h = "<table><thead><tr><th class=\"col-id\">id</th><th class=\"col-subj\">subject</th>"
+      + "<th class=\"col-req\">requester</th><th class=\"col-pri\">pri</th>"
+      + "<th class=\"col-closed\">closed</th></tr></thead><tbody>";
+    if (!rows.length) {
+      h += '<tr><td colspan="5" class="muted" style="padding:14px 10px">'
+        + "no completed tickets yet &mdash; complete one from a ticket page,"
+        + ' or start the <a href="#/sim">simulator</a></td></tr>';
+    }
+    for (const r of rows) {
+      h += '<tr class="row" data-id="' + esc(r.id) + '">'
+        + '<td class="tid">' + esc(r.id) + "</td>"
+        + '<td class="subject" title="' + esc(r.subject) + '">' + esc(r.subject) + "</td>"
+        + '<td class="col-req">' + whoHtml(r.requester, r.requester_vip) + "</td>"
+        + "<td>" + chip(r.priority) + "</td>"
+        + '<td class="muted">' + (r.closed_at ? fmtStamp(r.closed_at) : "&mdash;") + "</td></tr>";
     }
     h += "</tbody></table>";
   }
@@ -577,12 +692,21 @@ async function renderTicket(id) {
   try { d = await api("/api/ticket/" + encodeURIComponent(id)); }
   catch (e) { $view.innerHTML = '<div class="card">error: ' + esc(e.message) + '</div><a class="backlink" href="#/queue">&larr; queue</a>'; return; }
   const t = d.ticket;
+  const isClosed = t.status === "closed";
   let left = '<a class="backlink" href="#/queue">&larr; queue</a>'
     + "<h2><span class='tid'>" + esc(t.id) + "</span> &mdash; " + esc(t.subject) + "</h2>"
-    + '<div class="muted" style="margin-bottom:12px">'
+    + '<div class="muted" style="margin-bottom:8px">'
     + whoHtml(t.requester, t.requester_vip)
     + " &middot; created " + esc(t.created_at || "?") + " &middot; source " + esc(t.source)
-    + " &middot; status " + esc(t.status) + "</div>"
+    + " &middot; " + (isClosed
+        ? '<span class="chip p2">COMPLETED' + (t.closed_at ? " " + fmtStamp(t.closed_at) : "") + "</span>"
+        : '<span class="chip">OPEN</span>') + "</div>"
+    + '<div style="margin-bottom:14px">'
+    + '<button type="button" id="tk-status" class="small">'
+    + (isClosed ? "Reopen ticket" : "Mark completed") + "</button>"
+    + ' <span class="hint muted" id="tk-status-note">'
+    + (isClosed ? "back to the open queue" : "moves the ticket to the Completed segment")
+    + "</span></div>"
     + '<div class="card"><div class="card-label">request</div><div class="body-text">' + esc(t.body) + "</div></div>";
 
   if (d.triage) {
@@ -633,6 +757,22 @@ async function renderTicket(id) {
   }
   $view.innerHTML = '<div class="detail"><div class="detail-l">' + left
     + '</div><div class="detail-r">' + right + "</div></div>";
+  const stBtn = document.getElementById("tk-status");
+  if (stBtn) {
+    stBtn.onclick = async () => {
+      stBtn.disabled = true;
+      stBtn.textContent = "working…";
+      try {
+        await postApi("/api/ticket/" + encodeURIComponent(t.id) + "/status",
+                      { status: isClosed ? "open" : "closed" });
+        await loadStats();
+        renderTicket(t.id);
+      } catch (e) {
+        stBtn.disabled = false;
+        stBtn.textContent = "error — retry";
+      }
+    };
+  }
 }
 
 // --- KB: persistent toolbar + results refresh (same focus fix as queue) ---
@@ -703,6 +843,180 @@ async function renderKbArticle(id) {
     + "v" + esc(a.version) + (a.tags ? " &middot; " + esc(a.tags) : "") + "</div>";
   h += '<div class="card steps">' + md(a.body_md) + "</div>";
   $view.innerHTML = h;
+}
+
+// --- Simulation page (alpha-0.0.3): a second helpdesk user, simulated ---
+// Controls are built once per visit; only the status/counts/feed region is
+// repainted on the 4 s poll (same focus-safe pattern as the queue toolbars).
+let simTimer = null;
+let simCache = null;
+const SIM_LEGEND = [
+  ["intake", "ingest one new ticket from the intake pool (corpus/sim_intake.json)"],
+  ["triage", "triage up to 2 untriaged tickets through the real pipeline - needs the engine"],
+  ["advise", "grounded KB recommendations for a triaged ticket - needs the engine"],
+  ["close", "complete (close) a worked ticket - advised first, then triaged, then untouched"],
+  ["reopen", "reopen the most recently closed ticket"],
+];
+const SIM_CHIP = { intake: "cited", triage: "p2", advise: "cited",
+                   close: "", reopen: "flag" };
+
+async function renderSim() {
+  let st;
+  try { st = await api("/api/simulate"); }
+  catch (e) {
+    $view.innerHTML = '<div class="card">error: ' + esc(e.message)
+      + '</div><p class="hint">the simulation API needs the alpha-0.0.3 dashboard'
+      + " server - close the tab and relaunch the dashboard to pick it up.</p>";
+    return;
+  }
+  simCache = st;
+  const s = st.settings || {};
+  const opts = [[5, "5 seconds"], [10, "10 seconds"], [20, "20 seconds"],
+                [60, "1 minute"], [120, "2 minutes"]];
+  if (!opts.some(o => o[0] === s.interval_s)) {
+    opts.push([s.interval_s, (s.interval_s || 20) + " seconds"]);
+  }
+  let h = "<h2>Simulation <span class=\"muted\" style=\"font-size:13px\">"
+    + "a second helpdesk user, simulated</span></h2>"
+    + '<div class="card hint" style="margin-bottom:14px">The simulator works the'
+    + " queue the way a busy second user would: ingests new tickets from an intake"
+    + " pool, triages and advises them through the real pipeline, completes (closes)"
+    + " worked tickets, and occasionally reopens a closed one. Every action is a real"
+    + " write to the same database - watch the Queue and Completed segments move"
+    + " while it runs. It lives and dies with this tab: nothing runs in the background"
+    + " once the dashboard closes. Triage/advise need the local engine; with the"
+    + " engine down those ticks are skipped and recorded, while intake/close/reopen"
+    + " never need it.</div>"
+    + '<div class="card"><div class="card-label">CONTROLS</div>'
+    + '<div class="set-row"><div class="lbl"><b>Simulator</b>'
+    + '<div class="hint muted" id="sim-status">…</div></div>'
+    + '<button type="button" id="sim-toggle" class="small' + (s.enabled ? " on" : "")
+    + '">' + (s.enabled ? "STOP" : "START") + "</button></div>"
+    + '<div class="set-row"><div class="lbl"><b>Interval</b>'
+    + '<div class="hint muted">How often a simulated user action happens while running.</div></div>'
+    + '<select id="sim-interval">'
+    + opts.map(o => '<option value="' + o[0] + '"'
+        + (o[0] === s.interval_s ? " selected" : "") + ">" + esc(o[1]) + "</option>").join("")
+    + "</select></div>"
+    + '<div class="set-row"><div class="lbl"><b>Single step</b>'
+    + '<div class="hint muted">Run exactly one weighted-random action now, engine permitting.</div></div>'
+    + '<button type="button" id="sim-run" class="small">Run a tick now</button></div>'
+    + "</div>"
+    + '<div class="card"><div class="card-label">ACTIVITY'
+    + ' <span class="muted" id="sim-counts" style="text-transform:none;letter-spacing:0"></span></div>'
+    + '<div id="sim-feed"><div class="hint muted">loading…</div></div></div>'
+    + '<div class="card"><div class="card-label">ACTIONS</div><div class="hint">'
+    + SIM_LEGEND.map(x => '<div style="margin:5px 0"><span class="chip cited">'
+        + x[0] + "</span> " + esc(x[1]) + "</div>").join("")
+    + "</div></div>";
+  $view.innerHTML = h;
+  document.getElementById("sim-toggle").onclick = async e => {
+    const btn = e.target;
+    btn.disabled = true;
+    try {
+      const enabled = !(simCache && simCache.settings && simCache.settings.enabled);
+      await postApi("/api/simulate", { enabled });
+      await refreshSim();
+      // refreshSim skips the button while it is disabled - set the label
+      // from the state we just posted so it never shows the stale one
+      btn.textContent = enabled ? "STOP" : "START";
+      btn.classList.toggle("on", enabled);
+    } catch (err) {
+      btn.textContent = "error";
+    }
+    btn.disabled = false;
+  };
+  document.getElementById("sim-interval").onchange = async e => {
+    try {
+      await postApi("/api/simulate", { interval_s: parseInt(e.target.value, 10) });
+    } catch (err) {}
+    refreshSim();
+  };
+  document.getElementById("sim-run").onclick = e => {
+    const btn = e.target;
+    btn.disabled = true;
+    btn.textContent = "running…";
+    const done = () => { btn.disabled = false; btn.textContent = "Run a tick now"; refreshSim(); };
+    const prevKey = simCache && simCache.state && simCache.state.last_event
+      ? JSON.stringify(simCache.state.last_event) : null;
+    postApi("/api/simulate", { run_now: true })
+      .then(() => pollSim(prevKey, done, 30))
+      .catch(done);
+  };
+  refreshSim();
+  if (simTimer) clearInterval(simTimer);
+  simTimer = setInterval(refreshSim, 4000);
+}
+
+async function refreshSim() {
+  // the feed region is the liveness check: page moved on -> stop polling
+  if (!document.getElementById("sim-feed")) {
+    if (simTimer) { clearInterval(simTimer); simTimer = null; }
+    return;
+  }
+  let st;
+  try { st = await api("/api/simulate"); } catch (e) { return; }
+  simCache = st;
+  const s = st.settings || {}, state = st.state || {};
+  const btn = document.getElementById("sim-toggle");
+  if (btn && !btn.disabled) {
+    btn.textContent = s.enabled ? "STOP" : "START";
+    btn.classList.toggle("on", !!s.enabled);
+  }
+  const statEl = document.getElementById("sim-status");
+  if (statEl) {
+    const lt = state.last_tick;
+    let txt = s.enabled
+      ? "running · one action every " + (s.interval_s || 20) + "s"
+      : "stopped · no simulated activity";
+    if (lt) {
+      txt += lt.skipped && !lt.action
+        ? " · last tick skipped (" + esc(lt.skipped) + ")"
+        : " · last: " + esc(lt.action || lt.skipped || "?");
+    }
+    statEl.innerHTML = txt;
+  }
+  const totals = state.totals || {};
+  const counts = document.getElementById("sim-counts");
+  if (counts) {
+    const parts = Object.keys(totals).sort().map(k => k + " " + totals[k]);
+    if (state.pool) parts.push("pool " + state.pool.used + "/" + state.pool.total);
+    counts.textContent = parts.length ? "· " + parts.join(" · ") : "";
+  }
+  const feed = document.getElementById("sim-feed");
+  const evs = (state.events || []).slice().reverse();
+  if (!evs.length) {
+    feed.innerHTML = '<div class="hint muted">no activity yet - press START,'
+      + " or run a single tick to see the first event.</div>";
+  } else {
+    feed.innerHTML = evs.map(e => {
+      const when = fmtStamp(e.at).slice(5); // "12-11 00:17"
+      const chipCls = SIM_CHIP[e.action] != null ? SIM_CHIP[e.action] : "";
+      let line = '<span class="muted">' + when + "</span> "
+        + '<span class="chip ' + chipCls + '">' + esc(e.action || "idle") + "</span> ";
+      if (e.skipped && !e.ok) {
+        line += '<span class="muted">skipped (' + esc(e.skipped) + ")"
+          + (e.detail ? ": " + esc(e.detail) : "") + "</span>";
+      } else {
+        line += esc(e.detail || "");
+      }
+      return '<div class="hint" style="margin:4px 0">' + line + "</div>";
+    }).join("");
+  }
+  loadStats(); // sidebar chips + segment counts move live while simulating
+}
+
+function pollSim(prevKey, onDone, tries) {
+  let n = tries || 20;
+  const iv = setInterval(async () => {
+    let st;
+    try { st = await api("/api/simulate"); } catch (e) { return; }
+    simCache = st;
+    const le = (st.state || {}).last_event;
+    const key = le ? JSON.stringify(le) : null;
+    if (key && key !== prevKey) { clearInterval(iv); if (onDone) onDone(); return; }
+    if (--n <= 0) { clearInterval(iv); if (onDone) onDone(); }
+  }, 1500);
 }
 
 // --- About page (alpha-0.0.2): project story, concepts, fundamentals ---
@@ -905,10 +1219,12 @@ const NAV_SECTIONS = {
   queue: ["queue", "ticket"],
   eval: ["eval"],
   kb: ["kb"],
+  sim: ["sim"],
   about: ["about"],
   settings: ["settings"],
 };
 function route() {
+  if (simTimer) { clearInterval(simTimer); simTimer = null; }
   const hash = location.hash || "#/queue";
   const parts = hash.replace(/^#\//, "").split("/");
   const sect = parts[0] || "queue";
@@ -920,6 +1236,7 @@ function route() {
   else if (sect === "kb" && parts[1]) renderKbArticle(parts[1]);
   else if (sect === "kb") renderKb();
   else if (sect === "eval") renderEval();
+  else if (sect === "sim") renderSim();
   else if (sect === "about") renderAbout();
   else if (sect === "settings") renderSettings();
   else renderQueue();
@@ -940,10 +1257,11 @@ async function renderEval() {
     return;
   }
   h += '<div class="card"><div class="card-label">RUN HISTORY</div><div class="evaltbl head">'
-    + "<span>#</span><span>prompt</span><span>model</span><span>run_at</span><span>cat</span><span>pri</span><span>kb@3</span><span>conf</span></div>";
+    + "<span>#</span><span>prompt</span><span class=\"col-model\">model</span>"
+    + "<span class=\"col-runat\">run_at</span><span>cat</span><span>pri</span><span>kb@3</span><span>conf</span></div>";
   for (const r of data.runs) {
     h += '<div class="evaltbl"><span class="tid">' + r.id + "</span><span>" + esc(r.prompt_version || "?")
-      + '</span><span class="muted">' + esc(r.model || "?") + '</span><span class="muted">' + esc(r.run_at || "")
+      + '</span><span class="muted col-model">' + esc(r.model || "?") + '</span><span class="muted col-runat">' + esc(r.run_at || "")
       + "</span><span>" + pctf(r.cat_accuracy) + "</span><span>" + pctf(r.pri_accuracy)
       + "</span><span>" + pctf(r.kb_hit_rate) + "</span><span>" + conf(r.avg_confidence) + "</span></div>";
   }

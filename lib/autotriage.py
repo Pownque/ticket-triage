@@ -92,10 +92,12 @@ def untriaged_rows(conn, prompt_version, model, batch):
     """Tickets lacking a triage row for the current prompt_version+model.
 
     Newest first - same order the CLI batch uses, so what the worker picks
-    is predictable next to `triage.py run --batch`.
+    is predictable next to `triage.py run --batch`. Closed (completed)
+    tickets are out of the work queue (alpha-0.0.3).
     """
     return conn.execute(
-        "SELECT tk.* FROM tickets tk WHERE NOT EXISTS ("
+        "SELECT tk.* FROM tickets tk WHERE tk.status != 'closed'"
+        " AND NOT EXISTS ("
         "  SELECT 1 FROM triage_results tr WHERE tr.ticket_id = tk.id"
         "   AND tr.prompt_version = ? AND tr.model = ?)"
         " ORDER BY tk.created_at DESC, tk.id DESC LIMIT ?",

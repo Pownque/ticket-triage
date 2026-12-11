@@ -265,12 +265,14 @@ def triage_ticket(conn, row, chat_fn, rules, *, model,
 
 def queue_rows(conn, limit=None, category=None):
     """Latest triage result per ticket, priority-sorted (P1 first, then
-    oldest-created first within a priority)."""
+    oldest-created first within a priority). Closed (completed) tickets
+    are out of the work queue (alpha-0.0.3)."""
     q = ("SELECT t.id, t.subject, t.requester, t.requester_vip, t.created_at,"
          " r.priority, r.sla_target, r.category, r.confidence"
          " FROM tickets t JOIN triage_results r ON r.ticket_id = t.id"
          " WHERE r.id = (SELECT MAX(id) FROM triage_results r2"
-         "                WHERE r2.ticket_id = t.id)")
+         "                WHERE r2.ticket_id = t.id)"
+         " AND t.status != 'closed'")
     p = []
     if category:
         q += " AND r.category = ?"
