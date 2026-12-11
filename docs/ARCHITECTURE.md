@@ -56,7 +56,7 @@ frameworks. Every component runs on a bare Python 3.13.
 | File | Responsibility |
 |---|---|
 | `triage.py` | CLI entry point. Subcommands: `init`, `generate`, `import`, `add`, `list`, `show`, `run`, `queue`, `kb` (`sync`/`list`/`search`), `recommend`, `serve`, `eval` (`--run`/`report`). Wires engines to the LLM client; owns per-stage token budgets. |
-| `lib/db.py` | Schema (8 tables + migration v1→v2), connection helpers. |
+| `lib/db.py` | Schema (8 tables + migration v1→v2), connection helpers (WAL journal mode since alpha-0.0.2). |
 | `lib/generator.py` | Deterministic seeded ticket generation from `corpus/seed_tickets.json`. `category_hint` is authoring metadata and is **never stored in the DB** (tests enforce no-leak) — it only seeds golden-set ground truth. |
 | `lib/importer.py` | CSV/JSON import with configurable column maps, dry-run preview, body-hash dedupe. |
 | `lib/views.py` | Terminal formatting (ticket list/detail, triage card, advice card). |
@@ -65,8 +65,9 @@ frameworks. Every component runs on a bare Python 3.13.
 | `lib/recommend.py` | Advice stage: prompt (`advise-v3`), retrieval call, citation grounding validation, deterministic flag merge, cache, degrade path, batch candidates. |
 | `lib/kb.py` | KB store: front-matter parsing of `kb/*.md`, `sync` upsert into `kb_articles`, deterministic keyword search with scoring weights + stopword list. |
 | `lib/eval.py` | Golden-set harness: loads `corpus/golden_set.json`, runs both stages (injected `chat_fn` — tests never touch the network), computes metrics, writes `eval_runs`, renders the report, feeds the dashboard API. |
-| `lib/dashboard.py` | Read-only data layer (pure functions over a connection) + hardened `http.server`: pre-bind port probe, `/api/ping` heartbeat, `/api/goodbye` beacon, `--tab-timeout` backstop. |
-| `web/index.html` | Single-file gilded UI: hash routing (`#/queue`, `#/ticket/<id>`, `#/kb`, `#/kb/<id>`, `#/eval`), fetch-based API client, mini markdown renderer. No build step, no CDN. |
+| `lib/dashboard.py` | Data layer (pure functions over a connection) + hardened `http.server`: pre-bind port probe, `/api/ping` heartbeat, `/api/goodbye` beacon, `--tab-timeout` backstop, auto-triage worker lifecycle + `/api/autotriage`. |
+| `lib/autotriage.py` | Scheduled auto-triage worker (alpha-0.0.2): settings persisted in `meta`, single-flight lock, engine-probe skip, batch triage through the same pipeline/cache/rules as CLI `run --batch`. Default OFF; daemon thread that lives with the server process. |
+| `web/index.html` | Single-file gilded UI (dark + warm-paper light theme): hash routing (`#/queue`, `#/ticket/<id>`, `#/kb`, `#/kb/<id>`, `#/eval`, `#/about`, `#/settings`), fetch-based API client, mini markdown renderer. No build step, no CDN. |
 
 ## Data model
 
@@ -75,7 +76,7 @@ SQLite at `data/tickets.db` (override: `--db` or env `TICKET_TRIAGE_DB`;
 
 | Table | Contents |
 |---|---|
-| `meta` | schema version (v2), init stamp |
+| `meta` | schema version (v2), init stamp, auto-triage settings (alpha-0.0.2) |
 | `tickets` | id, source, subject, body, requester, requester_vip, created_at, imported_at, status, raw_json |
 | `triage_results` | ticket_id, category, subcategory, urgency, impact, priority, sla_target, rationale, confidence, needs_info, flags, model, **prompt_version**, created_at |
 | `kb_articles` | id (KB-0NN), title, category, tags, body_md, version, updated_at — synced from `kb/*.md` (the markdown files are the source of truth; diffable and reviewable) |
@@ -89,6 +90,11 @@ SQLite at `data/tickets.db` (override: `--db` or env `TICKET_TRIAGE_DB`;
 change produces new rows instead of invalidating old ones, and eval history
 is a clean A/B record. Old versions are kept (audit value); readers always
 take `MAX(id)` per ticket.
+
+**Build versioning** (alpha-0.0.2): `lib/__init__.py`'s `__version__` is the
+single source of truth for `triage.py --version`, `/api/summary`, and the
+UI footer; every release is a commit on `main` + an annotated tag
+(`alpha-0.0.1`, `alpha-0.0.2`, …) + a CHANGELOG.md entry.
 
 ## LLM integration
 
@@ -166,17 +172,28 @@ constraint, and it is honest about what v1 needs):
 
 ## Dashboard
 
-Read-only by design: the web layer never calls the LLM. AI stages are batch
-CLI jobs; the dashboard is a pure view over cached results, so the demo
-works with the engine down.
+Read-only by default: the web layer never calls the LLM unless the owner
+enables the opt-in auto-triage worker (Settings, default OFF). AI stages are
+batch CLI jobs; the dashboard is a pure view over cached results, so the
+demo works with the engine down.
 
 - Endpoints: `/api/summary`, `/api/queue`, `/api/ticket/<id>`, `/api/kb`,
-  `/api/kb/<id>`, `/api/eval`, `/api/ping`, `/api/goodbye`.
+  `/api/kb/<id>`, `/api/eval`, `/api/autotriage`, `/api/ping`,
+  `/api/goodbye`.
 - Server lifecycle is tied to the browser tab: `/api/ping` heartbeat every
   5 s from the page; `pagehide` fires a `/api/goodbye` beacon; the server
-  stops ~7 s after the last tab closes; `--tab-timeout` (default 300 s here)
+  stops ~7 s after the last tab closes; `--tab-timeout` (default 90 s)
   is the crash backstop. Pre-bind port probe makes a second
   `serve --open` just re-open the browser instead of double-binding.
+- **Auto-triage worker** (alpha-0.0.2, `lib/autotriage.py`): a daemon thread
+  inside the server process. Each tick probes the engine (down → skip +
+  record, never hot-retry), then triages up to 3 tickets lacking a
+  current-version row through the same pipeline the CLI uses. Settings
+  (enabled, interval clamped 30–3600 s) persist in `meta`; a single-flight
+  lock prevents overlap; degraded rows count as cached. It lives and dies
+  with the tab lifecycle — nothing runs in the background once the dashboard
+  tab closes. `/api/autotriage` GET returns settings + state; POST updates
+  settings or triggers a forced tick ("Run a tick now").
 - `StartUp-TriageUI.vbs` (repo root) is the hidden double-click launcher:
   runs `pythonw.exe triage.py serve --open` with no console window, using
   the absolute path of a stable user-installed Python (never bare `python`
@@ -184,7 +201,7 @@ works with the engine down.
 
 ## Tests
 
-`tests/test_phase1.py` … `test_phase5.py` — 113 tests, stdlib `unittest`,
+`tests/test_phase1.py` … `test_phase7.py` — 135 tests, stdlib `unittest`,
 **no LLM, no network, no engine**: every AI-dependent component takes an
 injected `chat_fn`, so the whole suite runs in ~7 seconds with fake chat
 functions that return canned JSON. Coverage includes: schema + no-leak of
@@ -192,8 +209,11 @@ authoring metadata, importer dedupe/column maps, rules matrix + override
 logging, cache keying, citation grounding + ungrounded-drop, degrade paths,
 auto-retry self-heal, eval scoring math (exact vs within-1, hit-rate
 eligibility, calibration), dashboard queries (including latest-row-per-
-ticket semantics), report rendering.
+ticket semantics), report rendering, auto-triage worker semantics
+(settings persistence + clamping, untriaged selection by current
+prompt_version+model, single-flight lock, degrade counting,
+disabled-by-default loop).
 
-Run: `python tests/test_phase1.py` (and phase2…phase5), or loop:
+Run: `python tests/test_phase1.py` (and phase2…phase7), or loop:
 
     for t in tests/test_phase*.py; do python "$t"; done

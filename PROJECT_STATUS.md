@@ -11,9 +11,11 @@ project and points here.
 
 ---
 
-## Snapshot (2026-12-11, after Phase 6 packaging)
+## Snapshot (2026-12-11, alpha-0.0.2)
 
-- **All 7 phases (0–6) complete.** The project is feature-complete for v1.
+- **All 7 phases (0–6) complete, plus the alpha-0.0.2 UI/UX & ops pass**
+  (settings + themes, split queues, auto-triage worker, About page,
+  author credit, versioning). Feature-complete for v1.
 - Repo: `D:\AI\ticket-triage\` — standalone git repo, branch `main`.
   Everything (code, DB, corpus, KB, tests, docs, launcher) lives in this one
   folder per the owner's one-folder rule.
@@ -21,23 +23,29 @@ project and points here.
   41 advised · 19 KB articles · 38-case golden set fully advised, 0 degraded.
 - Prompt versions: **triage-v2** (current; triage-v1 rows still cached for
   A/B) · **advise-v3**. Engine: Qwen4-35B-A3B at `http://127.0.0.1:8080/v1`.
-- Tests: **113/113** (15 + 26 + 29 + 21 + 22 across phases 1–5), stdlib
-  unittest, no LLM/network — run in ~7 s.
+- Tests: **135/135** (15+26+29+21+22+22 across phases 1–5, 7; phase 6 is
+  packaging, no tests), stdlib unittest, no LLM/network — run in ~8 s.
 - Eval history (`eval_runs`): id 1 = triage-v1 baseline · id 2 = triage-v2 ·
   id 6 = canonical v2 + advice run (citation coverage 96%, 24/25 eligible).
 - Headline result: one prompt iteration lifted priority-exact **31.6% →
   68.4%**, within-1 → **100%**, category → **100%**, KB hit@3 **96%**.
 - Dashboard: user instance on port **8766** (hidden pythonw; stops when the
   tab closes). `StartUp-TriageUI.vbs` is the double-click launcher.
+  **The running 8766 instance is still alpha-0.0.1 code** — close the tab
+  and relaunch the .vbs to pick up alpha-0.0.2 (new UI, auto-triage worker,
+  WAL mode).
 - Latest commit: see `git log --oneline` (phase commits: 77476ef P1 ·
   d624ec4 P2 · d7788f9 P3 · f1f6e3b P4 · f387f61 launcher · 2c6b696 P5 ·
-  phase-6 packaging commit at HEAD).
+  phase-6 packaging · alpha-0.0.2 release commits at HEAD). Annotated tags:
+  **alpha-0.0.1** (e444a73, finished-alpha baseline) · **alpha-0.0.2**
+  (UI/UX + ops pass). Build history: CHANGELOG.md.
 
 ## How to run / verify
 
     cd D:\AI\ticket-triage
-    python tests/test_phase1.py        # …through test_phase5.py (or loop)
+    python tests/test_phase1.py        # …through test_phase7.py (or loop)
     python triage.py engine-check      # local LLM engine health
+    python triage.py --version         # build label (alpha-0.0.2)
     python triage.py serve --open      # dashboard :8766 (or double-click the .vbs)
     python triage.py eval --run        # re-score golden set (cached: free)
     python triage.py eval --run --with-advice   # + citation coverage
@@ -110,12 +118,19 @@ never bare `python` from PATH (first hit is the Hermes venv and drifts).
    json.dump + pre-write assertions), never hand-written JSON blobs.
 7. **`eval report` NULL-limit:** sqlite3 rejects binding NULL into
    `LIMIT ?` — `eval_summary` coerces `int(limit or 10)`.
+8. **Literals assigned to KEY-ish identifiers can arrive masked as `***`
+   through agent tool channels** (alpha-0.0.2: `THEME_KEY`, `KEY_ENABLED`)
+   — after agent edits, grep for `***` and verify on disk; the test suite
+   caught it here.
+9. **`--db` and `--version` are top-level flags**: `triage.py --db PATH
+   serve`, never `serve --db PATH` (argparse rejects the subcommand form).
 
 ## Where the truth lives (map)
 
 | Question | Source |
 |---|---|
 | What was decided, when, why | PLAN.md §17 (locked) + §18 (append-only log) |
+| Build history + version convention | CHANGELOG.md + annotated git tags |
 | How the code is wired | docs/ARCHITECTURE.md + the modules themselves |
 | Why a choice was made (narrative) | docs/DECISIONS.md |
 | Current state / counts / open items | this file |

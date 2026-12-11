@@ -18,7 +18,7 @@ Python 3 stdlib only — no pip installs, no build step, no framework.
 | Audience | Evidence in this repo |
 |---|---|
 | **IT support / helpdesk** | 7-category taxonomy · P1–P4 priority matrix with SLA targets (1 h / 4 h / 1 bd / 3 bd) · escalation paths · 19 KB runbooks researched from vendor-documented procedures (every article cited) · "ask the requester" questions when a ticket lacks detail · security-floor and VIP rules |
-| **AI / development** | Provider-agnostic LLM client (stdlib `urllib`, local-default, any OpenAI-compatible endpoint) · structured JSON outputs with validation → retry → graceful degrade · deterministic rules layer over model output ("AI proposes, rules dispose", every override logged) · citation grounding (ungrounded KB citations dropped) · prompt versioning + result caching · golden-set eval harness with calibration metrics · 113 tests, no network required |
+| **AI / development** | Provider-agnostic LLM client (stdlib `urllib`, local-default, any OpenAI-compatible endpoint) · structured JSON outputs with validation → retry → graceful degrade · deterministic rules layer over model output ("AI proposes, rules dispose", every override logged) · citation grounding (ungrounded KB citations dropped) · prompt versioning + result caching · golden-set eval harness with calibration metrics · 135 tests, no network required |
 | **Process** | Phase-gated plan with acceptance criteria · append-only decision log · per-phase live acceptance against the real engine · documented build process (`docs/DECISIONS.md`, `PLAN.md` §18) — the AI-assisted workflow is itself the artifact |
 
 ## Architecture
@@ -107,7 +107,8 @@ without an engine: results are cached and the dashboard is read-only.
     python triage.py eval --run --with-advice  # + citation coverage
     python triage.py eval report             # run history
 
-    # 5. dashboard (read-only; stops when the browser tab closes)
+    # 5. dashboard (stops when the browser tab closes; the Settings page
+    #    holds the theme toggle + the auto-triage worker, default OFF)
     python triage.py serve --open            # http://127.0.0.1:8766
     # ...or double-click StartUp-TriageUI.vbs (hidden launcher: no console
     # window; a second click just re-opens the browser tab — the port probe
@@ -144,7 +145,9 @@ Database path: `data/tickets.db` (override with `--db` or env
    table — with the iteration that fixed the real problem documented
    next to the one that didn't.
 5. **Zero-dependency demo surface.** Stdlib server, single-file UI,
-   read-only by design: the demo works with the engine down.
+   read-only by design: the demo works with the engine down. The opt-in
+   auto-triage worker (Settings, default OFF) is the one write path — off
+   by default, so the demo surface stays engine-free.
 
 ## Documentation map
 
@@ -152,6 +155,7 @@ Database path: `data/tickets.db` (override with `--db` or env
 |---|---|
 | [PLAN.md](PLAN.md) | The phase-gated plan, locked decisions (§17), append-only decision log (§18) |
 | [PROJECT_STATUS.md](PROJECT_STATUS.md) | Resume point: current state, open items, conventions, pitfalls |
+| [CHANGELOG.md](CHANGELOG.md) | Build history + version convention (tagged releases: alpha-0.0.1 baseline, alpha-0.0.2, …) |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | As-built wiring: modules, schema, caching, rules, retrieval, eval, tests |
 | [docs/DECISIONS.md](docs/DECISIONS.md) | Narrative decision record — choice, alternative, what happened after shipping |
 | [docs/DEMO.md](docs/DEMO.md) | The 5-minute interview demo, audience mapping, fallbacks, anticipated Q&A |
@@ -159,25 +163,29 @@ Database path: `data/tickets.db` (override with `--db` or env
 
 ## Layout
 
-    triage.py        CLI entry point (argparse; `serve` = dashboard, `eval` = harness)
+    triage.py        CLI entry point (argparse; `serve` = dashboard, `eval` = harness,
+                     `--version` = build label)
     lib/             db schema · generator · importer · views · llm client ·
-                     triage + recommend engines · kb store · eval harness · dashboard
+                     triage + recommend engines · kb store · eval harness ·
+                     dashboard · auto-triage worker
     web/             index.html — single-file gilded dashboard UI
-                     (queue / ticket detail / KB browser / eval page)
+                     (queue / ticket detail / KB browser / eval / settings /
+                     about; dark + warm-paper light theme)
     kb/              knowledge-base runbooks (markdown, source of truth; `kb sync`)
     corpus/          authored seed tickets + golden_set.json (committed source data)
     config/          llm.json · triage_rules.json · column_maps.json (editable JSON)
     docs/            architecture · demo script · decision record
     data/            generated: tickets.db, exports/ (git-ignored)
-    tests/           stdlib unittest suite — 113 tests, no LLM, no network
+    tests/           stdlib unittest suite — 135 tests, no LLM, no network
 
 ## Tests
 
-    python tests/test_phase1.py    # …through test_phase5.py
+    python tests/test_phase1.py    # …through test_phase7.py
 
-113 tests covering schema, ingestion, rules matrix, caching, grounding,
-degrade paths, eval scoring, and dashboard queries — all with injected
-fake chat functions, so the suite runs in ~7 seconds with no engine.
+135 tests covering schema, ingestion, rules matrix, caching, grounding,
+degrade paths, eval scoring, dashboard queries, and the auto-triage worker
+— all with injected fake chat functions, so the suite runs in ~8 seconds
+with no engine.
 
 ## Data & privacy
 
