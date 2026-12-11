@@ -1,14 +1,28 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>ticket-triage</title>
+<script>(function(){try{if(localStorage.getItem("tt-theme")==="light")document.documentElement.setAttribute("data-theme","light");}catch(e){}})();</script>
 <style>
-  :root {
+  :root, [data-theme="dark"] {
+    color-scheme: dark;
     --bg: #1a1a1d; --s1: #232326; --s2: #2b2b2f; --border: #3a3a3f;
     --text: #e8e6e1; --muted: #9a978f; --gold: #d4af37; --gold-dim: #a8892c;
     --danger: #c0564f;
+    --beige: #b4a683; --beige-dim: #8f8264; --beige-bg: rgba(180,166,131,.10);
+    --p1-bg: rgba(192,86,79,.18); --p1-tx: #e0857d;
+    --p2-bg: rgba(212,175,55,.14);
+  }
+  [data-theme="light"] {
+    color-scheme: light;
+    --bg: #f1ede3; --s1: #e9e4d7; --s2: #dfd9c9; --border: #c8c0ac;
+    --text: #2d2a23; --muted: #6c665a; --gold: #8a6d1f; --gold-dim: #9a7d2a;
+    --danger: #a8483f;
+    --beige: #7d7154; --beige-dim: #a2957a; --beige-bg: rgba(125,113,84,.10);
+    --p1-bg: rgba(168,72,63,.10); --p1-tx: #8f3a33;
+    --p2-bg: rgba(138,109,31,.10);
   }
   * { box-sizing: border-box; }
   html, body { margin: 0; padding: 0; }
@@ -16,39 +30,60 @@
     background: var(--bg); color: var(--text);
     font-family: "Cascadia Code", Consolas, "Courier New", monospace;
     font-size: 14px; line-height: 1.5;
+    display: flex; min-height: 100vh;
   }
   a { color: var(--gold); text-decoration: none; }
   a:hover { color: var(--text); }
-  header {
-    display: flex; align-items: baseline; gap: 24px; flex-wrap: wrap;
-    padding: 14px 22px 10px; border-bottom: 1px solid var(--border);
-    background: var(--s1);
+
+  /* --- sidebar app shell (alpha-0.0.2) --- */
+  #sidebar {
+    flex: 0 0 228px; width: 228px; background: var(--s1);
+    border-right: 1px solid var(--border); padding: 16px 14px;
+    display: flex; flex-direction: column;
+    position: sticky; top: 0; height: 100vh; overflow-y: auto;
   }
-  .brand { font-size: 17px; font-weight: 700; letter-spacing: .5px; }
+  .brand { font-size: 16px; font-weight: 700; letter-spacing: .5px; }
   .brand .gold { color: var(--gold); }
-  .brand .tag { color: var(--muted); font-weight: 400; font-size: 12px; margin-left: 8px; }
-  nav { display: flex; gap: 14px; }
-  nav a { color: var(--muted); padding: 2px 8px; border-radius: 4px; }
-  nav a.active { color: var(--gold); border: 1px solid var(--border); background: var(--s2); }
-  nav a:hover { color: var(--text); }
-  .stats { display: flex; gap: 8px; flex-wrap: wrap; margin-left: auto; }
-  .stat {
-    background: var(--s2); border: 1px solid var(--border); border-radius: 4px;
-    padding: 2px 9px; font-size: 12px; color: var(--muted); white-space: nowrap;
+  .brand .tag {
+    display: block; color: var(--muted); font-weight: 400;
+    font-size: 11px; margin-top: 3px; letter-spacing: .3px;
+  }
+  #sidebar nav { display: flex; flex-direction: column; gap: 3px; margin-top: 20px; }
+  #sidebar nav a {
+    color: var(--muted); padding: 6px 10px; border-radius: 4px;
+    border: 1px solid transparent; font-size: 13.5px;
+  }
+  #sidebar nav a:hover { color: var(--text); background: var(--s2); }
+  #sidebar nav a.active { color: var(--gold); border-color: var(--border); background: var(--s2); }
+  #sidebar .stats { display: flex; flex-direction: column; gap: 6px; margin-top: 22px; }
+  .sidebar-footer {
+    margin-top: auto; padding-top: 12px; border-top: 1px solid var(--border);
+    font-size: 11.5px; color: var(--muted);
+  }
+  .sidebar-footer .credit { margin-top: 3px; }
+  main#view { flex: 1 1 auto; min-width: 0; padding: 20px 26px 60px; }
+  @media (max-width: 980px) {
+    body { display: block; }
+    #sidebar {
+      position: static; width: auto; height: auto; flex-direction: row;
+      flex-wrap: wrap; align-items: center; gap: 8px 16px;
+      border-right: none; border-bottom: 1px solid var(--border); padding: 10px 14px;
+    }
+    #sidebar nav { flex-direction: row; margin-top: 0; flex-wrap: wrap; }
+    #sidebar .stats { flex-direction: row; margin-top: 0; flex-wrap: wrap; }
+    .sidebar-footer {
+      margin-top: 0; padding-top: 0; border-top: none; display: flex; gap: 12px;
+    }
+    .sidebar-footer .credit { margin-top: 0; }
   }
 
-  .evaltbl {
-    display: grid; grid-template-columns: 34px 100px minmax(110px, 1fr) 138px
-      repeat(4, 56px); gap: 4px 8px; font-size: 12.5px;
-    padding: 5px 0; border-bottom: 1px solid var(--border); align-items: baseline;
-  }
-  .evaltbl.head {
-    color: var(--muted); font-size: 10.5px; text-transform: uppercase;
-    letter-spacing: .4px; border-bottom: 1px solid var(--gold-dim);
+  .stat {
+    background: var(--s2); border: 1px solid var(--border); border-radius: 4px;
+    padding: 3px 9px; font-size: 12px; color: var(--muted); white-space: nowrap;
   }
   .stat b { color: var(--text); font-weight: 600; }
   .stat.gold b { color: var(--gold); }
-  main { padding: 18px 22px 60px; max-width: 1280px; margin: 0 auto; }
+
   .banner {
     position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%);
     background: var(--danger); color: #fff; padding: 6px 16px; border-radius: 4px;
@@ -69,6 +104,25 @@
   input[type="text"] { min-width: 260px; }
   button { cursor: pointer; }
   button:hover { border-color: var(--gold-dim); color: var(--gold); }
+  button:disabled { opacity: .55; cursor: default; }
+  button.small { padding: 3px 9px; font-size: 12px; }
+  button.on { color: var(--gold); border-color: var(--gold-dim); }
+
+  /* segmented queue switch (alpha-0.0.2) */
+  .seg { display: inline-flex; margin-bottom: 12px; }
+  .seg button {
+    background: var(--s2); border: 1px solid var(--border); color: var(--muted);
+    padding: 5px 14px; font-size: 13px; cursor: pointer; margin-left: -1px;
+  }
+  .seg button:first-child { border-radius: 4px 0 0 4px; margin-left: 0; }
+  .seg button:last-child { border-radius: 0 4px 4px 0; }
+  .seg button.active {
+    color: var(--gold); border-color: var(--gold-dim); background: var(--s1);
+    position: relative; z-index: 1;
+  }
+  .seg button b { font-weight: 600; }
+  .q-auto { margin-left: auto; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+
   table { width: 100%; border-collapse: collapse; }
   th {
     text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: .8px;
@@ -78,17 +132,22 @@
   td { padding: 7px 10px; border-bottom: 1px solid var(--s2); vertical-align: top; }
   tr.row { cursor: pointer; }
   tr.row:hover td { background: var(--s2); }
-  td.subject { max-width: 480px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  td.subject { max-width: 560px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .chip {
     display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: 12px;
     border: 1px solid var(--border); color: var(--muted); white-space: nowrap;
   }
-  .chip.p1 { background: rgba(192,86,79,.18); border-color: var(--danger); color: #e0857d; }
-  .chip.p2 { background: rgba(212,175,55,.14); border-color: var(--gold-dim); color: var(--gold); }
+  .chip.p1 { background: var(--p1-bg); border-color: var(--danger); color: var(--p1-tx); }
+  .chip.p2 { background: var(--p2-bg); border-color: var(--gold-dim); color: var(--gold); }
   .chip.p3, .chip.p4 { background: var(--s2); }
   .chip.vip { border-color: var(--gold); color: var(--gold); }
   .chip.flag { border-color: var(--border); color: var(--muted); margin: 0 6px 6px 0; }
-  .chip.cat { border-color: var(--gold-dim); color: var(--muted); }
+  /* beige family (alpha-0.0.2): categories + advice-status column step down
+     from gold so the page reads calmer; P2/VIP keep gold, REVIEW keeps red */
+  .chip.cat { border-color: var(--beige-dim); color: var(--beige); background: var(--beige-bg); }
+  .chip.cited { border-color: var(--beige-dim); color: var(--beige); background: var(--beige-bg); }
+  /* requester + VIP on one line (alpha-0.0.2) */
+  .who { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
   .tid { color: var(--gold); }
   .card {
     background: var(--s1); border: 1px solid var(--border); border-radius: 6px;
@@ -123,18 +182,56 @@
   .hint { color: var(--muted); font-size: 13px; }
   .hint code { color: var(--text); }
   .q-count { color: var(--muted); font-size: 12px; margin: 8px 2px; }
+
+  /* two-column ticket detail at wide viewports (alpha-0.0.2) */
+  .detail { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0 28px; align-items: start; }
+  @media (min-width: 1500px) {
+    .detail { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
+  }
+
+  /* settings rows + about page */
+  .set-row {
+    display: flex; justify-content: space-between; align-items: flex-start;
+    gap: 18px; padding: 12px 0; border-bottom: 1px solid var(--border);
+  }
+  .set-row:last-of-type { border-bottom: none; }
+  .set-row .lbl { max-width: 680px; }
+  .set-row .lbl .hint { margin-top: 4px; }
+  .about p { margin: 8px 0; }
+  ul.tight { margin: 6px 0; padding-left: 20px; }
+  ul.tight li { margin: 7px 0; }
+  pre.pipe { font-size: 12px; line-height: 1.45; }
+
+  /* eval table */
+  .evaltbl {
+    display: grid; grid-template-columns: 34px 100px minmax(110px, 1fr) 138px
+      repeat(4, 56px); gap: 4px 8px; font-size: 12.5px;
+    padding: 5px 0; border-bottom: 1px solid var(--border); align-items: baseline;
+  }
+  .evaltbl.head {
+    color: var(--muted); font-size: 10.5px; text-transform: uppercase;
+    letter-spacing: .4px; border-bottom: 1px solid var(--gold-dim);
+  }
 </style>
 </head>
 <body>
-<header>
-  <div class="brand">ticket<span class="gold">-triage</span><span class="tag">helpdesk breakdown console</span></div>
+<aside id="sidebar">
+  <div class="brand">ticket<span class="gold">-triage</span>
+    <span class="tag">helpdesk breakdown console</span>
+  </div>
   <nav>
     <a href="#/queue" id="nav-queue">Queue</a>
     <a href="#/eval" id="nav-eval">Eval</a>
     <a href="#/kb" id="nav-kb">Knowledge Base</a>
+    <a href="#/about" id="nav-about">About</a>
+    <a href="#/settings" id="nav-settings">Settings</a>
   </nav>
   <div class="stats" id="stats"></div>
-</header>
+  <div class="sidebar-footer">
+    <div>ticket-triage &middot; <span id="ver">&mdash;</span></div>
+    <div class="credit">Built by Seth Luksik</div>
+  </div>
+</aside>
 <div id="banner" class="banner hidden">server unreachable &mdash; reopen the page</div>
 <main id="view"></main>
 
@@ -144,10 +241,14 @@ const $view = document.getElementById("view");
 const CATEGORIES = ["access-credentials", "email-calendar", "facilities-other",
                     "hardware", "network", "security", "software"];
 const PRIORITIES = ["P1", "P2", "P3", "P4"];
+const THEME_KEY = "tt" + "-" + "theme";
 
-// queue filter state
-let q = { priority: "", category: "", triaged: "", search: "" };
+// queue state: view = "untriaged" | "triaged"
+let q = { view: "untriaged", priority: "", category: "", search: "" };
+let kbState = { search: "", category: "" };
 let searchTimer = null;
+let statsCache = null;
+let autoCache = null;
 
 function esc(s) {
   return String(s == null ? "" : s)
@@ -163,6 +264,40 @@ async function api(path) {
     throw new Error(msg);
   }
   return r.json();
+}
+
+async function postApi(path, body) {
+  const r = await fetch(path, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body || {}),
+  });
+  if (!r.ok) {
+    let msg = "HTTP " + r.status;
+    try { msg = (await r.json()).error || msg; } catch (e) {}
+    throw new Error(msg);
+  }
+  return r.json();
+}
+
+// --- theme (alpha-0.0.2) ---
+function applyTheme(t) {
+  t = t === "light" ? "light" : "dark";
+  document.documentElement.setAttribute("data-theme", t);
+  try { localStorage.setItem(THEME_KEY, t); } catch (e) {}
+  return t;
+}
+function currentTheme() {
+  let t = "dark";
+  try { t = localStorage.getItem(THEME_KEY) || "dark"; } catch (e) {}
+  return applyTheme(t);
+}
+function paintThemeButtons() {
+  const t = currentTheme();
+  const d = document.getElementById("th-dark");
+  const l = document.getElementById("th-light");
+  if (d) d.classList.toggle("active", t === "dark");
+  if (l) l.classList.toggle("active", t === "light");
 }
 
 // --- mini markdown renderer (KB bodies + advice steps) ---
@@ -216,20 +351,43 @@ function confBar(x) {
   const pct = Math.round(x * 100);
   return x.toFixed(2) + '<span class="confbar"><i style="width:' + pct + '%"></i></span>';
 }
+// requester name + VIP chip on one line (alpha-0.0.2)
+function whoHtml(name, vip) {
+  return '<span class="who"><span class="nm">' + esc(name || "?") + "</span>"
+    + (vip ? ' <span class="chip vip">VIP</span>' : "") + "</span>";
+}
 
-// --- header stats ---
+// --- sidebar stats ---
 async function loadStats() {
   try {
     const s = await api("/api/summary");
-    const p1 = s.by_priority["P1"] || 0;
-    document.getElementById("stats").innerHTML =
-      '<span class="stat"><b>' + s.tickets + "</b> tickets</span>" +
-      '<span class="stat"><b>' + s.triaged + "</b> triaged</span>" +
-      '<span class="stat gold"><b>' + p1 + "</b> P1</span>" +
-      '<span class="stat"><b>' + s.advised + "</b> advised</span>" +
-      (s.avg_triage_confidence != null
-        ? '<span class="stat">triage conf <b>' + s.avg_triage_confidence.toFixed(2) + "</b></span>" : "");
+    statsCache = s;
+    const el = document.getElementById("stats");
+    if (el) {
+      const p1 = (s.by_priority || {})["P1"] || 0;
+      el.innerHTML =
+        '<span class="stat"><b>' + s.tickets + "</b> tickets</span>" +
+        '<span class="stat"><b>' + s.untriaged + "</b> untriaged</span>" +
+        '<span class="stat"><b>' + s.triaged + "</b> triaged</span>" +
+        '<span class="stat gold"><b>' + p1 + "</b> P1</span>" +
+        '<span class="stat"><b>' + s.advised + "</b> advised</span>" +
+        (s.avg_triage_confidence != null
+          ? '<span class="stat">triage conf <b>' + s.avg_triage_confidence.toFixed(2) + "</b></span>"
+          : "");
+    }
+    const ver = document.getElementById("ver");
+    if (ver && s.version) {
+      ver.textContent = String(s.version).replace(/^alpha-/, "alpha ");
+    }
+    updateSegCounts();
   } catch (e) { showBanner(true); }
+}
+function updateSegCounts() {
+  if (!statsCache) return;
+  const u = document.getElementById("seg-untri-count");
+  const t = document.getElementById("seg-tri-count");
+  if (u) u.textContent = statsCache.untriaged != null ? statsCache.untriaged : "…";
+  if (t) t.textContent = statsCache.triaged != null ? statsCache.triaged : "…";
 }
 
 function showBanner(on) {
@@ -245,59 +403,173 @@ function select(id, options, current, allLabel) {
   return h + "</select>";
 }
 
-async function renderQueue() {
-  const params = new URLSearchParams();
-  if (q.priority) params.set("priority", q.priority);
-  if (q.category) params.set("category", q.category);
-  if (q.triaged) params.set("triaged", q.triaged);
-  if (q.search) params.set("search", q.search);
-  let rows;
-  try { rows = await api("/api/queue?" + params.toString()); }
-  catch (e) { $view.innerHTML = '<div class="card">error: ' + esc(e.message) + "</div>"; return; }
-
-  let h = '<div class="toolbar">'
-    + select("f-pri", PRIORITIES, q.priority, "any priority")
-    + select("f-cat", CATEGORIES, q.category, "any category")
-    + '<select id="f-tri"><option value="">any state</option>'
-    + '<option value="yes"' + (q.triaged === "yes" ? " selected" : "") + ">triaged</option>"
-    + '<option value="no"' + (q.triaged === "no" ? " selected" : "") + ">untriaged</option></select>"
+// --- queue: persistent toolbar + results-only refresh (alpha-0.0.2) ---
+// The toolbar (segment switch, search, filters, auto-triage strip) is built
+// once per visit and never re-rendered, so the search input keeps focus and
+// caret while typing; only #q-results is replaced on every query.
+function renderQueue() {
+  let h = '<div class="seg">'
+    + '<button type="button" id="seg-untri">Untriaged <b id="seg-untri-count">…</b></button>'
+    + '<button type="button" id="seg-tri">Triaged <b id="seg-tri-count">…</b></button>'
+    + "</div>"
+    + '<div class="toolbar">'
     + '<input type="text" id="f-search" placeholder="search subject / body / requester…" value="' + esc(q.search) + '">'
-    + "</div>";
-  h += "<table><thead><tr><th>id</th><th>subject</th><th>requester</th><th>pri</th>"
-    + "<th>category</th><th>sla</th><th>conf</th><th>fix</th></tr></thead><tbody>";
-  for (const r of rows) {
-    const vip = r.requester_vip ? ' <span class="chip vip">VIP</span>' : "";
-    let fix;
-    if (r.advice_degraded) fix = '<span class="chip p1">REVIEW</span>';
-    else if (r.has_advice) fix = '<span class="chip p2">&#10003; ' + r.citations + " cited</span>";
-    else fix = '<span class="muted">&mdash;</span>';
-    h += '<tr class="row" data-id="' + esc(r.id) + '">'
-      + '<td class="tid">' + esc(r.id) + "</td>"
-      + '<td class="subject" title="' + esc(r.subject) + '">' + esc(r.subject) + "</td>"
-      + "<td>" + esc(r.requester || "?") + vip + "</td>"
-      + "<td>" + chip(r.priority) + "</td>"
-      + "<td>" + (r.category ? '<span class="chip cat">' + esc(r.category) + "</span>" : '<span class="muted">untriaged</span>') + "</td>"
-      + "<td>" + esc(r.sla_target || "&mdash;") + "</td>"
-      + "<td>" + confBar(r.confidence) + "</td>"
-      + "<td>" + fix + "</td></tr>";
-  }
-  h += "</tbody></table>";
-  h += '<div class="q-count">' + rows.length + " row(s)"
-    + (rows.length >= 200 ? " — limit hit, narrow the filters" : "") + "</div>";
+    + '<span id="q-filters" style="display:contents"></span>'
+    + '<span id="q-auto" class="q-auto"></span>'
+    + "</div>"
+    + '<div id="q-results"></div>';
   $view.innerHTML = h;
-
-  document.getElementById("f-pri").onchange = e => { q.priority = e.target.value; renderQueue(); };
-  document.getElementById("f-cat").onchange = e => { q.category = e.target.value; renderQueue(); };
-  document.getElementById("f-tri").onchange = e => { q.triaged = e.target.value; renderQueue(); };
+  document.getElementById("seg-untri").onclick = () => setQueueView("untriaged");
+  document.getElementById("seg-tri").onclick = () => setQueueView("triaged");
   const si = document.getElementById("f-search");
   si.oninput = () => {
     clearTimeout(searchTimer);
-    searchTimer = setTimeout(() => { q.search = si.value.trim(); renderQueue(); }, 350);
+    searchTimer = setTimeout(() => { q.search = si.value.trim(); refreshResults(); }, 350);
   };
-  si.onkeydown = e => { if (e.key === "Enter") { q.search = si.value.trim(); renderQueue(); } };
-  for (const tr of $view.querySelectorAll("tr.row")) {
+  si.onkeydown = e => {
+    if (e.key === "Enter") {
+      clearTimeout(searchTimer);
+      q.search = si.value.trim();
+      refreshResults();
+    }
+  };
+  updateSegCounts();
+  setQueueView(q.view);
+}
+
+function setQueueView(view) {
+  q.view = view;
+  if (view === "untriaged") { q.priority = ""; q.category = ""; }
+  document.getElementById("seg-untri").classList.toggle("active", view === "untriaged");
+  document.getElementById("seg-tri").classList.toggle("active", view === "triaged");
+  const fEl = document.getElementById("q-filters");
+  if (view === "triaged") {
+    fEl.innerHTML = select("f-pri", PRIORITIES, q.priority, "any priority")
+      + " " + select("f-cat", CATEGORIES, q.category, "any category");
+    document.getElementById("f-pri").onchange = e => { q.priority = e.target.value; refreshResults(); };
+    document.getElementById("f-cat").onchange = e => { q.category = e.target.value; refreshResults(); };
+  } else {
+    fEl.innerHTML = "";
+  }
+  renderAutoStrip();
+  refreshResults();
+}
+
+async function refreshResults() {
+  const el = document.getElementById("q-results");
+  if (!el) return;
+  const params = new URLSearchParams();
+  params.set("triaged", q.view === "untriaged" ? "no" : "yes");
+  if (q.view === "triaged") {
+    if (q.priority) params.set("priority", q.priority);
+    if (q.category) params.set("category", q.category);
+  }
+  if (q.search) params.set("search", q.search);
+  let rows;
+  try { rows = await api("/api/queue?" + params.toString()); }
+  catch (e) { el.innerHTML = '<div class="card">error: ' + esc(e.message) + "</div>"; return; }
+  let h;
+  if (q.view === "untriaged") {
+    h = "<table><thead><tr><th>id</th><th>subject</th><th>requester</th>"
+      + "<th>created</th><th>source</th></tr></thead><tbody>";
+    if (!rows.length) {
+      h += '<tr><td colspan="5" class="muted" style="padding:14px 10px">'
+        + "queue clear &mdash; nothing waiting for triage</td></tr>";
+    }
+    for (const r of rows) {
+      h += '<tr class="row" data-id="' + esc(r.id) + '">'
+        + '<td class="tid">' + esc(r.id) + "</td>"
+        + '<td class="subject" title="' + esc(r.subject) + '">' + esc(r.subject) + "</td>"
+        + "<td>" + whoHtml(r.requester, r.requester_vip) + "</td>"
+        + '<td class="muted">' + esc(r.created_at || "—") + "</td>"
+        + '<td class="muted">' + esc(r.source || "—") + "</td></tr>";
+    }
+    h += "</tbody></table>";
+  } else {
+    h = "<table><thead><tr><th>id</th><th>subject</th><th>requester</th><th>pri</th>"
+      + "<th>category</th><th>sla</th><th>conf</th><th>fix</th></tr></thead><tbody>";
+    for (const r of rows) {
+      let fix;
+      if (r.advice_degraded) fix = '<span class="chip p1">REVIEW</span>';
+      else if (r.has_advice) fix = '<span class="chip cited">&#10003; ' + r.citations + " cited</span>";
+      else fix = '<span class="muted">&mdash;</span>';
+      h += '<tr class="row" data-id="' + esc(r.id) + '">'
+        + '<td class="tid">' + esc(r.id) + "</td>"
+        + '<td class="subject" title="' + esc(r.subject) + '">' + esc(r.subject) + "</td>"
+        + "<td>" + whoHtml(r.requester, r.requester_vip) + "</td>"
+        + "<td>" + chip(r.priority) + "</td>"
+        + "<td>" + (r.category ? '<span class="chip cat">' + esc(r.category) + "</span>" : '<span class="muted">untriaged</span>') + "</td>"
+        + "<td>" + esc(r.sla_target || "—") + "</td>"
+        + "<td>" + confBar(r.confidence) + "</td>"
+        + "<td>" + fix + "</td></tr>";
+    }
+    h += "</tbody></table>";
+  }
+  h += '<div class="q-count">' + rows.length + " row(s)"
+    + (rows.length >= 200 ? " — limit hit, narrow the filters" : "") + "</div>";
+  el.innerHTML = h;
+  for (const tr of el.querySelectorAll("tr.row")) {
     tr.onclick = () => { location.hash = "#/ticket/" + tr.dataset.id; };
   }
+}
+
+// --- auto-triage strip (untriaged queue) ---
+async function renderAutoStrip() {
+  const el = document.getElementById("q-auto");
+  if (!el) return;
+  if (q.view !== "untriaged") { el.innerHTML = ""; return; }
+  let st;
+  try { st = await api("/api/autotriage"); autoCache = st; }
+  catch (e) {
+    el.innerHTML = '<span class="hint muted">auto-triage: unavailable &mdash; restart the dashboard server</span>';
+    return;
+  }
+  const s = st.settings || {};
+  const lt = (st.state || {}).last_tick;
+  let status = s.enabled
+    ? "auto-triage on · every " + Math.round((s.interval_s || 300) / 60) + " min"
+    : "auto-triage off";
+  if (lt) {
+    status += lt.skipped
+      ? " · last tick skipped (" + esc(lt.skipped) + ")"
+      : " · last tick: " + esc(lt.triaged) + " triaged"
+        + (lt.degraded ? ", " + esc(lt.degraded) + " degraded" : "")
+        + " at " + esc(String(lt.at || "").slice(11, 16));
+  }
+  el.innerHTML = '<span class="hint muted">' + status + "</span>"
+    + '<button type="button" id="q-auto-run" class="small">Run a tick now</button>';
+  document.getElementById("q-auto-run").onclick = e => {
+    const btn = e.target;
+    btn.disabled = true;
+    btn.textContent = "ticking…";
+    const prevAt = (autoCache.state || {}).last_tick
+      ? autoCache.state.last_tick.at : null;
+    postApi("/api/autotriage", { run_now: true })
+      .then(() => {
+        pollTick(prevAt, () => {
+          renderAutoStrip();
+          loadStats();
+          refreshResults();
+        }, 45);
+      })
+      .catch(() => { btn.disabled = false; btn.textContent = "Run a tick now"; });
+  };
+}
+
+function pollTick(prevAt, onDone, tries) {
+  let n = tries || 20;
+  const iv = setInterval(async () => {
+    let st;
+    try { st = await api("/api/autotriage"); } catch (e) { return; }
+    autoCache = st;
+    const lt = (st.state || {}).last_tick;
+    if (lt && lt.at !== prevAt) {
+      clearInterval(iv);
+      if (onDone) onDone(st);
+      return;
+    }
+    if (--n <= 0) clearInterval(iv);
+  }, 2000);
 }
 
 async function renderTicket(id) {
@@ -305,76 +577,104 @@ async function renderTicket(id) {
   try { d = await api("/api/ticket/" + encodeURIComponent(id)); }
   catch (e) { $view.innerHTML = '<div class="card">error: ' + esc(e.message) + '</div><a class="backlink" href="#/queue">&larr; queue</a>'; return; }
   const t = d.ticket;
-  let h = '<a class="backlink" href="#/queue">&larr; queue</a>';
-  h += "<h2><span class='tid'>" + esc(t.id) + "</span> &mdash; " + esc(t.subject) + "</h2>";
-  h += '<div class="muted" style="margin-bottom:12px">'
-    + esc(t.requester || "?") + (t.requester_vip ? ' <span class="chip vip">VIP</span>' : "")
+  let left = '<a class="backlink" href="#/queue">&larr; queue</a>'
+    + "<h2><span class='tid'>" + esc(t.id) + "</span> &mdash; " + esc(t.subject) + "</h2>"
+    + '<div class="muted" style="margin-bottom:12px">'
+    + whoHtml(t.requester, t.requester_vip)
     + " &middot; created " + esc(t.created_at || "?") + " &middot; source " + esc(t.source)
-    + " &middot; status " + esc(t.status) + "</div>";
-  h += '<div class="card"><div class="card-label">request</div><div class="body-text">' + esc(t.body) + "</div></div>";
+    + " &middot; status " + esc(t.status) + "</div>"
+    + '<div class="card"><div class="card-label">request</div><div class="body-text">' + esc(t.body) + "</div></div>";
 
   if (d.triage) {
     const tr = d.triage;
-    h += '<div class="card"><div class="card-label gold">triage &mdash; ' + esc(tr.prompt_version || "?") + " &middot; " + esc(tr.model || "?") + "</div>";
-    h += '<div class="grid">'
+    left += '<div class="card"><div class="card-label gold">triage &mdash; ' + esc(tr.prompt_version || "?") + " &middot; " + esc(tr.model || "?") + "</div>";
+    left += '<div class="grid">'
       + '<div class="cell"><div class="k">priority</div><div class="v">' + chip(tr.priority) + ' <span class="muted">SLA ' + esc(tr.sla_target || "?") + "</span></div></div>"
       + '<div class="cell"><div class="k">category</div><div class="v">' + esc(tr.category || "?") + (tr.subcategory ? ' <span class="muted">/ ' + esc(tr.subcategory) + "</span>" : "") + "</div></div>"
       + '<div class="cell"><div class="k">urgency / impact</div><div class="v">' + esc(tr.urgency ?? "?") + " / " + esc(tr.impact ?? "?") + "</div></div>"
       + '<div class="cell"><div class="k">confidence</div><div class="v">' + confBar(tr.confidence) + "</div></div>"
       + "</div>";
-    if (tr.rationale) h += "<h3>rationale</h3><p>" + esc(tr.rationale) + "</p>";
-    h += "</div>";
+    if (tr.rationale) left += "<h3>rationale</h3><p>" + esc(tr.rationale) + "</p>";
+    left += "</div>";
   } else {
-    h += '<div class="card hint">not triaged yet &mdash; run: <code>python triage.py run ' + esc(t.id) + "</code></div>";
+    left += '<div class="card hint">not triaged yet &mdash; run: <code>python triage.py run ' + esc(t.id) + "</code>"
+      + ' &nbsp;or enable auto-triage in <a href="#/settings">Settings</a>.</div>';
   }
 
+  let right;
   if (d.advice) {
     const a = d.advice;
-    h += '<div class="card"><div class="card-label gold">recommendations &mdash; ' + esc(a.prompt_version || "?") + " &middot; " + esc(a.model || "?") + "</div>";
+    right = '<div class="card"><div class="card-label gold">recommendations &mdash; ' + esc(a.prompt_version || "?") + " &middot; " + esc(a.model || "?") + "</div>";
     if (d.citations.length) {
-      h += "<h3>matched runbooks</h3>";
+      right += "<h3>matched runbooks</h3>";
       for (const c of d.citations) {
-        h += '<div class="cite"><div class="head">#' + esc(c.rank) + " <a href='#/kb/" + esc(c.kb_article_id) + "'>" + esc(c.kb_article_id) + "</a> &mdash; "
+        right += '<div class="cite"><div class="head">#' + esc(c.rank) + " <a href='#/kb/" + esc(c.kb_article_id) + "'>" + esc(c.kb_article_id) + "</a> &mdash; "
           + esc(c.title || "(article missing)") + ' <span class="muted">score ' + esc(c.score != null ? Number(c.score).toFixed(1) : "?") + "</span></div>"
           + (c.snippet ? '<div class="snip">' + esc(c.snippet) + "</div>" : "") + "</div>";
       }
     }
     if (a.degraded) {
-      h += '<div class="card-label" style="color:var(--danger)">needs human review</div><p>' + esc(a.steps_md) + "</p>";
-      if (a.notes) h += '<p class="muted">notes: ' + esc(a.notes) + "</p>";
+      right += '<div class="card-label" style="color:var(--danger)">needs human review</div><p>' + esc(a.steps_md) + "</p>";
+      if (a.notes) right += '<p class="muted">notes: ' + esc(a.notes) + "</p>";
     } else {
-      h += "<h3>resolution steps (grounded in KB)</h3><div class='steps'>" + md(a.steps_md) + "</div>";
+      right += "<h3>resolution steps (grounded in KB)</h3><div class='steps'>" + md(a.steps_md) + "</div>";
     }
-    if (a.escalation) h += "<h3>escalation</h3><p>" + esc(a.escalation) + "</p>";
+    if (a.escalation) right += "<h3>escalation</h3><p>" + esc(a.escalation) + "</p>";
     if (a.needs_info && a.needs_info.length) {
-      h += "<h3>needs info</h3><ul>" + a.needs_info.map(x => "<li>" + esc(x) + "</li>").join("") + "</ul>";
+      right += "<h3>needs info</h3><ul>" + a.needs_info.map(x => "<li>" + esc(x) + "</li>").join("") + "</ul>";
     }
     if (a.flags && a.flags.length) {
-      h += "<h3>flags</h3><div>" + a.flags.map(f => '<span class="chip flag">' + esc(f) + "</span>").join("") + "</div>";
+      right += "<h3>flags</h3><div>" + a.flags.map(f => '<span class="chip flag">' + esc(f) + "</span>").join("") + "</div>";
     }
-    h += '<div class="muted" style="margin-top:10px">advice confidence ' + confBar(a.confidence) + "</div>";
-    h += "</div>";
+    right += '<div class="muted" style="margin-top:10px">advice confidence ' + confBar(a.confidence) + "</div>";
+    right += "</div>";
   } else {
-    h += '<div class="card hint">no recommendations yet &mdash; run: <code>python triage.py recommend ' + esc(t.id) + "</code></div>";
+    right = '<div class="card hint">no recommendations yet &mdash; run: <code>python triage.py recommend ' + esc(t.id) + "</code></div>";
   }
-  $view.innerHTML = h;
+  $view.innerHTML = '<div class="detail"><div class="detail-l">' + left
+    + '</div><div class="detail-r">' + right + "</div></div>";
 }
 
-let kbState = { search: "", category: "" };
-async function renderKb() {
+// --- KB: persistent toolbar + results refresh (same focus fix as queue) ---
+function renderKb() {
+  let h = "<h2>Knowledge Base</h2>"
+    + '<div class="toolbar">'
+    + '<input type="text" id="kb-search" placeholder="search runbooks…" value="' + esc(kbState.search) + '">'
+    + '<span id="kb-filters" style="display:contents"></span>'
+    + "</div>"
+    + '<div id="kb-results"></div>';
+  $view.innerHTML = h;
+  const fEl = document.getElementById("kb-filters");
+  fEl.innerHTML = select("kb-cat", CATEGORIES, kbState.category, "any category");
+  document.getElementById("kb-cat").onchange = e => { kbState.category = e.target.value; refreshKb(); };
+  const si = document.getElementById("kb-search");
+  si.oninput = () => {
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(() => { kbState.search = si.value.trim(); refreshKb(); }, 350);
+  };
+  si.onkeydown = e => {
+    if (e.key === "Enter") {
+      clearTimeout(searchTimer);
+      kbState.search = si.value.trim();
+      refreshKb();
+    }
+  };
+  refreshKb();
+}
+
+async function refreshKb() {
+  const el = document.getElementById("kb-results");
+  if (!el) return;
   const params = new URLSearchParams();
   if (kbState.search) params.set("search", kbState.search);
   if (kbState.category) params.set("category", kbState.category);
   let arts;
   try { arts = await api("/api/kb?" + params.toString()); }
-  catch (e) { $view.innerHTML = '<div class="card">error: ' + esc(e.message) + "</div>"; return; }
-
-  let h = '<h2>Knowledge Base <span class="muted" style="font-size:13px">' + arts.length + " article(s)</span></h2>";
-  h += '<div class="toolbar">'
-    + '<input type="text" id="kb-search" placeholder="search runbooks…" value="' + esc(kbState.search) + '">'
-    + select("kb-cat", CATEGORIES, kbState.category, "any category")
-    + "</div>";
-  if (!arts.length) h += '<div class="card muted">no matches' + (kbState.search ? ' for "' + esc(kbState.search) + '"' : "") + "</div>";
+  catch (e) { el.innerHTML = '<div class="card">error: ' + esc(e.message) + "</div>"; return; }
+  let h = '<div class="q-count">' + arts.length + " article(s)</div>";
+  if (!arts.length) {
+    h += '<div class="card muted">no matches' + (kbState.search ? ' for "' + esc(kbState.search) + '"' : "") + "</div>";
+  }
   for (const a of arts) {
     h += '<div class="card kb-row" data-id="' + esc(a.id) + '" style="cursor:pointer">'
       + "<div><span class='tid'>" + esc(a.id) + "</span> &nbsp;" + esc(a.title)
@@ -383,19 +683,12 @@ async function renderKb() {
       + (a.category ? '<span class="chip cat">' + esc(a.category) + "</span> " : "")
       + "v" + esc(a.version || 1)
       + (a.tags ? " &middot; " + esc(a.tags) : "")
-      + (a.matched && a.matched.length ? ' &middot; matched: ' + esc(a.matched.join(", ")) : "")
+      + (a.matched && a.matched.length ? " &middot; matched: " + esc(a.matched.join(", ")) : "")
       + "</div></div>";
   }
-  $view.innerHTML = h;
-  const si = document.getElementById("kb-search");
-  si.oninput = () => {
-    clearTimeout(searchTimer);
-    searchTimer = setTimeout(() => { kbState.search = si.value.trim(); renderKb(); }, 350);
-  };
-  si.onkeydown = e => { if (e.key === "Enter") { kbState.search = si.value.trim(); renderKb(); } };
-  document.getElementById("kb-cat").onchange = e => { kbState.category = e.target.value; renderKb(); };
-  for (const el of $view.querySelectorAll(".kb-row")) {
-    el.onclick = () => { location.hash = "#/kb/" + el.dataset.id; };
+  el.innerHTML = h;
+  for (const elx of el.querySelectorAll(".kb-row")) {
+    elx.onclick = () => { location.hash = "#/kb/" + elx.dataset.id; };
   }
 }
 
@@ -412,17 +705,223 @@ async function renderKbArticle(id) {
   $view.innerHTML = h;
 }
 
+// --- About page (alpha-0.0.2): project story, concepts, fundamentals ---
+async function renderAbout() {
+  if (!statsCache) { try { statsCache = await api("/api/summary"); } catch (e) {} }
+  const s = statsCache || {};
+  const ver = s.version ? String(s.version).replace(/^alpha-/, "alpha ") : "";
+  let h = "<h2>About ticket-triage</h2>";
+  h += '<div class="card about">'
+    + "<p>An AI-assisted <b>IT helpdesk triage console</b>. Tickets come in"
+    + " (synthetic corpus, or a ServiceNow/Jira/Zendesk-style export), and each"
+    + " one comes back broken down into <b>category, priority with rationale and"
+    + " SLA, knowledge-base-cited fix steps, questions to ask the requester, and"
+    + " safety flags</b> &mdash; measured by an evaluation harness against a"
+    + " golden set that re-runs after every prompt change.</p>"
+    + '<p class="muted">Built by Seth Luksik &middot; ' + esc(ver || "alpha")
+    + " &middot; MIT license &middot; a portfolio piece for the IT-support &rarr;"
+    + " AI-assisted-development move: domain fluency (triage, priority matrices,"
+    + " SLAs, runbooks) and real AI engineering (LLM integration, structured"
+    + " outputs, retrieval grounding, prompt versioning, eval discipline) in one"
+    + " system.</p></div>";
+  h += '<div class="card"><div class="card-label gold">CORE CONCEPTS</div><ul class="tight">'
+    + "<li><b>AI proposes, rules dispose.</b> The LLM never has the final say on"
+    + " anything safety- or SLA-relevant: a deterministic rules layer owns the"
+    + " priority matrix, the security floor, VIP bumps, and outage overrides &mdash;"
+    + " every override is logged into the rationale.</li>"
+    + "<li><b>Two independent anchored scales.</b> Urgency &times; impact (1&ndash;4"
+    + " each, example-anchored) &rarr; fixed matrix &rarr; P1&ndash;P4 &rarr; SLA"
+    + " target. Anchoring is what lifted priority-exact accuracy from 31.6% to"
+    + " 68.4% in a single measured iteration.</li>"
+    + "<li><b>Grounded recommendations.</b> The advice stage may cite only KB"
+    + " articles that deterministic keyword retrieval actually returned;"
+    + " ungrounded citations are dropped and noted.</li>"
+    + "<li><b>Everything versioned, nothing cached blind.</b> Every AI row carries"
+    + " prompt_version + model; caches key on (ticket, prompt_version, model) &mdash;"
+    + " prompt changes create new rows and the eval history is a clean A/B record.</li>"
+    + "<li><b>Degrade, never crash.</b> Invalid model output retries once, then"
+    + " degrades to a &ldquo;needs human review&rdquo; row; batches never die"
+    + " mid-flight.</li>"
+    + "<li><b>Measure, including the unflattering parts.</b> The eval reports"
+    + " calibration that didn&rsquo;t improve and boundary errors left on the table,"
+    + " not just the wins.</li>"
+    + "</ul></div>";
+  h += '<div class="card"><div class="card-label gold">FUNDAMENTALS</div><ul class="tight">'
+    + "<li><b>Python 3 stdlib only</b> &mdash; sqlite3, http.server, urllib,"
+    + " argparse. No pip installs, no build step, no framework.</li>"
+    + "<li><b>SQLite</b> single-file database (8 tables): tickets, versioned"
+    + " triage_results / advice, KB articles, recommendations, eval cases + runs,"
+    + " meta.</li>"
+    + "<li><b>Single-file vanilla-JS dashboard</b> &mdash; hash-routed SPA with no"
+    + " dependencies, served by a stdlib HTTP server with tab lifecycle"
+    + " (heartbeat ping / goodbye beacon / backstop): the server stops itself"
+    + " when the last tab closes, so nothing runs in the background.</li>"
+    + "<li><b>Provider-agnostic LLM client</b> &mdash; stdlib urllib against any"
+    + " OpenAI-compatible endpoint; a local engine by default"
+    + " (config/llm.json + env overrides).</li>"
+    + "<li><b>Deterministic synthetic corpus + generator</b>, and a CSV/JSON"
+    + " importer with column maps, body-hash dedupe, and dry-run preview.</li>"
+    + "</ul></div>";
+  h += '<div class="card"><div class="card-label gold">APPROACH &mdash; THE PIPELINE</div>'
+    + "<pre class='pipe'>ingestion   corpus generator / CSV-JSON import (column maps, dedupe, dry-run)\n"
+    + "    │\n"
+    + "[SQLite: tickets]\n"
+    + "    │\n"
+    + "TRIAGE      LLM: category · urgency × impact · confidence · rationale\n"
+    + "RULES       matrix + logged overrides (outage→P1 · security floor · VIP)\n"
+    + "            → P1–P4 → SLA    [cached by ticket + prompt_version + model]\n"
+    + "    │\n"
+    + "RETRIEVAL   deterministic keyword scoring over kb/*.md runbooks\n"
+    + "ADVICE      LLM synthesizes steps citing ONLY retrieved KB IDs\n"
+    + "            (ungrounded citations dropped) + needs-info + safety flags\n"
+    + "    │\n"
+    + "    ┌───────┼──────────────┐\n"
+    + "    ▼       ▼              ▼\n"
+    + "   CLI   DASHBOARD     EVAL HARNESS\n"
+    + "     (this UI)      38-case golden set →\n"
+    + "                    accuracy metrics →\n"
+    + "                    versioned run history</pre></div>";
+  h += '<div class="card"><div class="card-label gold">THE NUMBERS</div>'
+    + '<div class="stats" style="flex-wrap:wrap;margin:0">'
+    + '<span class="stat"><b>' + (s.tickets != null ? s.tickets : "?") + "</b> tickets</span>"
+    + '<span class="stat"><b>' + (s.untriaged != null ? s.untriaged : "?") + "</b> untriaged</span>"
+    + '<span class="stat"><b>' + (s.triaged != null ? s.triaged : "?") + "</b> triaged</span>"
+    + '<span class="stat gold"><b>' + (((s.by_priority || {})["P1"]) || 0) + "</b> P1</span>"
+    + '<span class="stat"><b>' + (s.advised != null ? s.advised : "?") + "</b> advised</span>"
+    + "</div>"
+    + '<p class="hint" style="margin-top:10px">Golden-set eval (38 cases): category 100% ·'
+    + " priority-exact 68.4% · within-1 100% · KB hit@3 96% · advice citation coverage"
+    + ' 96% — see the <a href="#/eval">Eval</a> tab, CHANGELOG.md, and PLAN.md §18 for'
+    + " the iteration history.</p></div>";
+  $view.innerHTML = h;
+}
+
+// --- Settings page (alpha-0.0.2): theme + scheduled auto-triage ---
+async function renderSettings() {
+  let st = null;
+  try { st = await api("/api/autotriage"); autoCache = st; } catch (e) {}
+  const theme = currentTheme();
+  let h = "<h2>Settings</h2>";
+
+  h += '<div class="card"><div class="card-label">APPEARANCE</div>'
+    + '<div class="set-row"><div class="lbl"><b>Theme</b>'
+    + '<div class="hint muted">Dark is the house gilded look. Light is a warm-paper'
+    + " palette &mdash; no pure white, gold accents darkened for contrast.</div></div>"
+    + '<div class="seg" style="margin:0">'
+    + '<button type="button" id="th-dark"' + (theme === "dark" ? ' class="active"' : "") + ">Dark</button>"
+    + '<button type="button" id="th-light"' + (theme === "light" ? ' class="active"' : "") + ">Light</button>"
+    + "</div></div></div>";
+
+  h += '<div class="card"><div class="card-label">AUTOMATION &mdash; SCHEDULED AUTO-TRIAGE</div>';
+  if (!st) {
+    h += '<div class="hint muted">The auto-triage API is unavailable &mdash; this'
+      + " dashboard server predates alpha-0.0.2. Close the tab and relaunch the"
+      + " dashboard to pick up the new server.</div>";
+  } else {
+    const s = st.settings || {};
+    const state = st.state || {};
+    const lt = state.last_tick;
+    h += '<div class="set-row"><div class="lbl"><b>Auto-triage</b>'
+      + '<div class="hint muted">While the dashboard is open, triages up to '
+      + esc(state.batch != null ? state.batch : "?")
+      + ' untriaged ticket(s) per tick through the normal pipeline (same rules'
+      + " matrix, cache, and degrade path as the CLI). The engine is probed first;"
+      + " a tick is skipped silently when the engine is down. Triage only &mdash;"
+      + " recommendations stay manual. Nothing runs in the background once this"
+      + " tab closes.</div></div>"
+      + '<button type="button" id="at-toggle" class="small' + (s.enabled ? " on" : "")
+      + '">' + (s.enabled ? "ON" : "OFF") + "</button></div>";
+    const opts = [[120, "2 minutes"], [300, "5 minutes"], [900, "15 minutes"],
+                  [1800, "30 minutes"]];
+    if (!opts.some(o => o[0] === s.interval_s)) {
+      opts.push([s.interval_s, Math.round((s.interval_s || 0) / 60) + " min"]);
+    }
+    h += '<div class="set-row"><div class="lbl"><b>Interval</b>'
+      + '<div class="hint muted">How often the worker ticks while enabled.</div></div>'
+      + '<select id="at-interval">'
+      + opts.map(o => '<option value="' + o[0] + '"' + (o[0] === s.interval_s ? " selected" : "")
+        + ">" + esc(o[1]) + "</option>").join("")
+      + "</select></div>";
+    h += '<div class="set-row"><div class="lbl"><b>Status</b><div class="hint muted" id="at-status">'
+      + (lt
+        ? (lt.skipped
+            ? "last tick skipped: " + esc(lt.skipped) + (lt.detail ? " (" + esc(lt.detail) + ")" : "")
+            : "last tick " + esc(lt.at || "") + ": " + esc(lt.triaged) + " triaged, "
+              + esc(lt.degraded) + " degraded")
+        : "no tick yet this session")
+      + "</div></div>"
+      + '<button type="button" id="at-run" class="small">Run a tick now</button></div>';
+  }
+  h += "</div>";
+
+  h += '<div class="card"><div class="card-label">BUILD</div>'
+    + '<div class="hint" id="set-build">ticket-triage '
+    + esc((autoCache && autoCache.version) || (statsCache && statsCache.version) || "?")
+    + "</div>"
+    + '<div class="hint muted" style="margin-top:6px">Version log: CHANGELOG.md in the'
+    + ' repo · Built by Seth Luksik · <a href="#/about">About this project</a></div>'
+    + "</div>";
+  $view.innerHTML = h;
+
+  document.getElementById("th-dark").onclick = () => { applyTheme("dark"); paintThemeButtons(); };
+  document.getElementById("th-light").onclick = () => { applyTheme("light"); paintThemeButtons(); };
+  if (st) {
+    document.getElementById("at-toggle").onclick = async e => {
+      const btn = e.target;
+      btn.disabled = true;
+      try {
+        const res = await postApi("/api/autotriage",
+                                  { enabled: !autoCache.settings.enabled });
+        autoCache = Object.assign({}, autoCache, { settings: res.settings });
+        renderSettings();
+      } catch (err) {
+        btn.disabled = false;
+        btn.textContent = "error";
+      }
+    };
+    document.getElementById("at-interval").onchange = async e => {
+      try {
+        const res = await postApi("/api/autotriage",
+                                  { interval_s: parseInt(e.target.value, 10) });
+        autoCache = Object.assign({}, autoCache, { settings: res.settings });
+        renderSettings();
+      } catch (err) { renderSettings(); }
+    };
+    document.getElementById("at-run").onclick = e => {
+      const btn = e.target;
+      btn.disabled = true;
+      btn.textContent = "ticking…";
+      const prevAt = (autoCache.state || {}).last_tick
+        ? autoCache.state.last_tick.at : null;
+      postApi("/api/autotriage", { run_now: true })
+        .then(() => { pollTick(prevAt, () => { renderSettings(); }, 45); })
+        .catch(() => { btn.disabled = false; btn.textContent = "Run a tick now"; });
+    };
+  }
+}
+
 // --- router ---
+const NAV_SECTIONS = {
+  queue: ["queue", "ticket"],
+  eval: ["eval"],
+  kb: ["kb"],
+  about: ["about"],
+  settings: ["settings"],
+};
 function route() {
   const hash = location.hash || "#/queue";
   const parts = hash.replace(/^#\//, "").split("/");
-  document.getElementById("nav-queue").classList.toggle("active", !["kb", "eval"].includes(parts[0]));
-  document.getElementById("nav-eval").classList.toggle("active", parts[0] === "eval");
-  document.getElementById("nav-kb").classList.toggle("active", parts[0] === "kb");
-  if (parts[0] === "ticket" && parts[1]) renderTicket(parts[1]);
-  else if (parts[0] === "kb" && parts[1]) renderKbArticle(parts[1]);
-  else if (parts[0] === "kb") renderKb();
-  else if (parts[0] === "eval") renderEval();
+  const sect = parts[0] || "queue";
+  for (const id of Object.keys(NAV_SECTIONS)) {
+    const a = document.getElementById("nav-" + id);
+    if (a) a.classList.toggle("active", NAV_SECTIONS[id].indexOf(sect) >= 0);
+  }
+  if (sect === "ticket" && parts[1]) renderTicket(parts[1]);
+  else if (sect === "kb" && parts[1]) renderKbArticle(parts[1]);
+  else if (sect === "kb") renderKb();
+  else if (sect === "eval") renderEval();
+  else if (sect === "about") renderAbout();
+  else if (sect === "settings") renderSettings();
   else renderQueue();
 }
 
@@ -452,7 +951,7 @@ async function renderEval() {
   const L = data.latest || {}, d = L.detail || {}, run = L.run || {};
   h += '<div class="card"><div class="card-label">LATEST RUN #' + (run.id || "?") + " &mdash; "
     + esc(run.prompt_version || "") + " @ " + esc(run.model || "") + " &middot; " + esc(run.run_at || "") + "</div>";
-  h += '<div class="stats" style="margin:0 0 10px">'
+  h += '<div class="stats" style="margin:0 0 10px;flex-wrap:wrap">'
     + '<span class="stat">category <b>' + pctf(run.cat_accuracy) + "</b></span>"
     + '<span class="stat">priority exact <b>' + pctf(run.pri_accuracy) + "</b></span>"
     + '<span class="stat">within-1 <b>' + pctf(d.pri_within1) + "</b></span>"
@@ -495,7 +994,7 @@ async function renderEval() {
   if (d.kb_gaps && d.kb_gaps.length) {
     h += '<div class="card-label" style="margin-top:10px">KB COVERAGE GAPS (' + d.kb_gaps.length
       + ") &mdash; write these articles next</div><div class='hint'>"
-    + d.kb_gaps.map(t => '<span class="chip" style="margin:2px">' + esc(t) + "</span>").join("") + "</div>";
+      + d.kb_gaps.map(t => '<span class="chip" style="margin:2px">' + esc(t) + "</span>").join("") + "</div>";
   }
   h += '<div class="hint" style="margin-top:10px">needs-info quality is a manual 1&ndash;5 rubric &mdash; review advice cards on ticket pages after a <code>--with-advice</code> run.</div>';
   h += "</div>";
@@ -506,6 +1005,7 @@ async function renderEval() {
 function ping() { api("/api/ping").then(() => showBanner(false)).catch(() => showBanner(true)); }
 ping();
 setInterval(ping, 5000);
+setInterval(loadStats, 30000);
 window.addEventListener("pageshow", ping);           // bfcache restore
 window.addEventListener("pagehide", () => {          // tab close / browser quit
   try { navigator.sendBeacon("/api/goodbye"); } catch (e) {}
