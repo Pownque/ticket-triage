@@ -25,6 +25,7 @@ from lib import kb as kb_store  # noqa: E402
 from lib import llm as llm_client, recommend as reco_engine  # noqa: E402
 from lib import triage as triage_engine  # noqa: E402
 from lib import eval as eval_engine  # noqa: E402
+from lib import __version__  # noqa: E402
 
 DEFAULT_DB = os.path.join(HERE, "data", "tickets.db")
 CORPUS = os.path.join(HERE, "corpus", "seed_tickets.json")
@@ -431,8 +432,11 @@ def cmd_serve(args):
 def build_parser():
     p = argparse.ArgumentParser(
         prog="triage.py",
-        description="AI-assisted IT ticket triage - phase 1: ingestion + views",
+        description="AI-assisted IT ticket triage: ingestion, triage + "
+                    "grounded recommendations, dashboard, eval harness",
     )
+    p.add_argument("--version", action="version",
+                   version=f"ticket-triage {__version__}")
     p.add_argument("--db", help=f"SQLite path (default {DEFAULT_DB}; env TICKET_TRIAGE_DB)")
     sub = p.add_subparsers(dest="cmd", required=True)
 
