@@ -11,6 +11,7 @@ under D:\\AI; generated state goes to data/ (git-ignored).
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import sys
 
@@ -19,6 +20,7 @@ if HERE not in sys.path:
     sys.path.insert(0, HERE)
 
 from lib import db, generator, importer, views  # noqa: E402
+from lib import llm as llm_client, triage as triage_engine  # noqa: E402
 
 DEFAULT_DB = os.path.join(HERE, "data", "tickets.db")
 CORPUS = os.path.join(HERE, "corpus", "seed_tickets.json")
@@ -126,6 +128,100 @@ def cmd_show(args):
         print(f"ticket {args.id} not found")
         sys.exit(1)
     print(views.format_ticket(row))
+    res = conn.execute(
+        "SELECT * FROM triage_results WHERE ticket_id = ? ORDER BY id DESC LIMIT 1",
+        (row["id"],)).fetchone()
+    if res is not None:
+        print()
+        print(views.format_triage_card(
+            res, note=f"{res['prompt_version']}, {res['model']}"))
+    conn.close()
+
+
+def load_rules():
+    path = os.path.join(HERE, "config", "triage_rules.json")
+    with open(path, encoding="utf-8") as f:
+        return json.load(f)
+
+
+def cmd_engine_check(args):
+    cfg = llm_client.load_config()
+    print(f"base_url: {cfg['base_url']}")
+    print(f"model:    {cfg['model']}")
+    try:
+        data = llm_client.probe(cfg)
+    except llm_client.LLMError as e:
+        print(f"ENGINE DOWN: {e}")
+        sys.exit(1)
+    models = [m.get("id") for m in data.get("data", [])]
+    print("ENGINE UP - models: " + (", ".join(models) if models else "(none listed)"))
+
+
+def cmd_run(args):
+    conn, path = open_db(args)
+    cfg = llm_client.load_config()
+    rules = load_rules()
+    model = cfg.get("model")
+
+    def chat_fn(messages):
+        return llm_client.chat(messages, cfg)
+
+    if args.batch:
+        rows = conn.execute(
+            "SELECT * FROM tickets ORDER BY created_at DESC, id DESC").fetchall()
+        if not args.force:
+            cached_ids = {r["ticket_id"] for r in conn.execute(
+                "SELECT DISTINCT ticket_id FROM triage_results"
+                " WHERE prompt_version = ? AND model = ?",
+                (triage_engine.PROMPT_VERSION, model))}
+            rows = [r for r in rows if r["id"] not in cached_ids]
+        rows = rows[:args.limit]
+        if not rows:
+            print("nothing to triage (all cached?) - use --force to re-triage")
+            conn.close()
+            return
+        print(f"triaging {len(rows)} ticket(s) with {model} "
+              f"(prompt {triage_engine.PROMPT_VERSION})...")
+        results = []
+        for n, row in enumerate(rows, 1):
+            res, cached = triage_engine.triage_ticket(
+                conn, row, chat_fn, rules, model=model, force=args.force)
+            tag = "cached" if cached else (res["priority"] or "REVIEW")
+            cat = f" ({res['category']})" if res["category"] else ""
+            print(f"[{n}/{len(rows)}] {row['id']} -> {tag}{cat}", flush=True)
+            results.append((row, res, cached))
+        s = triage_engine.summarize(results)
+        conf = (f" | avg confidence: {s['avg_confidence']:.2f}"
+                if s["avg_confidence"] is not None else "")
+        print()
+        print(f"summary: {s['total']} ticket(s) | by priority: "
+              + ", ".join(f"{k}={v}" for k, v in sorted(s["by_priority"].items()))
+              + conf + f" | rule overrides: {s['override_count']} | cached: {s['cached']}")
+    else:
+        if not args.id:
+            print("give a ticket id (e.g. `run T-0042`) or --batch")
+            sys.exit(1)
+        row = conn.execute("SELECT * FROM tickets WHERE id = ?", (args.id,)).fetchone()
+        if row is None and args.id.isdigit():
+            row = conn.execute("SELECT * FROM tickets WHERE id = ?",
+                               (f"T-{int(args.id):04d}",)).fetchone()
+        if row is None:
+            print(f"ticket {args.id} not found")
+            sys.exit(1)
+        res, cached = triage_engine.triage_ticket(
+            conn, row, chat_fn, rules, model=model, force=args.force)
+        print(views.format_ticket(row))
+        print()
+        print(views.format_triage_card(
+            res, note=f"{triage_engine.PROMPT_VERSION}, {model}"
+                      + (", cached" if cached else "")))
+    conn.close()
+
+
+def cmd_queue(args):
+    conn, path = open_db(args)
+    rows = triage_engine.queue_rows(conn, limit=args.limit, category=args.category)
+    print(views.format_queue(rows))
     conn.close()
 
 
@@ -171,6 +267,22 @@ def build_parser():
     s = sub.add_parser("show", help="show one ticket in full")
     s.add_argument("id", help="ticket id, e.g. T-0042 or just 42")
     s.set_defaults(fn=cmd_show)
+
+    s = sub.add_parser("engine-check", help="probe the configured LLM engine")
+    s.set_defaults(fn=cmd_engine_check)
+
+    s = sub.add_parser("run", help="triage one ticket, or a batch of untriaged ones")
+    s.add_argument("id", nargs="?", help="ticket id (e.g. T-0042 or 42)")
+    s.add_argument("--batch", action="store_true",
+                   help="triage untriaged tickets (newest first)")
+    s.add_argument("--limit", type=int, default=20, help="batch size (default 20)")
+    s.add_argument("--force", action="store_true", help="re-triage even if cached")
+    s.set_defaults(fn=cmd_run)
+
+    s = sub.add_parser("queue", help="priority-sorted queue of triaged tickets")
+    s.add_argument("--category", help="filter by category")
+    s.add_argument("--limit", type=int, default=50)
+    s.set_defaults(fn=cmd_queue)
     return p
 
 

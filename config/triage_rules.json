@@ -1,0 +1,22 @@
+{
+  "sla_targets": {
+    "P1": "1 hour",
+    "P2": "4 hours",
+    "P3": "1 business day",
+    "P4": "3 business days"
+  },
+  "security_min_priority": "P2",
+  "vip_bump": true,
+  "outage_keywords": [
+    "outage",
+    "site-wide",
+    "site wide",
+    "whole office",
+    "entire office",
+    "all users",
+    "everyone is",
+    "down for everyone",
+    "company-wide",
+    "company wide"
+  ]
+}
