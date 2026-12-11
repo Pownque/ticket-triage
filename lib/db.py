@@ -13,7 +13,7 @@ import json
 import re
 import sqlite3
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS meta (
@@ -77,6 +77,25 @@ CREATE TABLE IF NOT EXISTS recommendations (
 );
 CREATE INDEX IF NOT EXISTS idx_reco_ticket ON recommendations(ticket_id);
 
+-- Phase 3: grounded recommendation results (PLAN.md §7-8). One row per
+-- (ticket, prompt_version, model) advise run; needs_info/flags stored as
+-- JSON arrays. The triage_results.needs_info/flags columns stay reserved.
+CREATE TABLE IF NOT EXISTS advice (
+  id               INTEGER PRIMARY KEY AUTOINCREMENT,
+  ticket_id        TEXT NOT NULL REFERENCES tickets(id),
+  triage_result_id INTEGER,
+  steps_md         TEXT NOT NULL,
+  escalation       TEXT,
+  needs_info       TEXT,
+  flags            TEXT,
+  confidence       REAL,
+  notes            TEXT,
+  model            TEXT,
+  prompt_version   TEXT,
+  created_at       TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_advice_ticket ON advice(ticket_id);
+
 CREATE TABLE IF NOT EXISTS eval_cases (
   id                INTEGER PRIMARY KEY AUTOINCREMENT,
   ticket_id         TEXT NOT NULL REFERENCES tickets(id),
@@ -114,10 +133,17 @@ def init_db(conn):
     if row is None:
         conn.execute("INSERT INTO meta (key, value) VALUES ('schema_version', ?)",
                      (str(SCHEMA_VERSION),))
-    elif int(row["value"]) > SCHEMA_VERSION:
-        raise RuntimeError(
-            f"DB schema version {row['value']} is newer than this code "
-            f"({SCHEMA_VERSION}); upgrade ticket-triage before use")
+    else:
+        current = int(row["value"])
+        if current > SCHEMA_VERSION:
+            raise RuntimeError(
+                f"DB schema version {row['value']} is newer than this code "
+                f"({SCHEMA_VERSION}); upgrade ticket-triage before use")
+        if current < SCHEMA_VERSION:
+            # Additive-only upgrades: SCHEMA is all CREATE ... IF NOT EXISTS,
+            # so the executescript above already added any new tables.
+            conn.execute("UPDATE meta SET value = ? WHERE key = 'schema_version'",
+                         (str(SCHEMA_VERSION),))
     conn.commit()
 
 

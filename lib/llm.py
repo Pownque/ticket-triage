@@ -21,6 +21,9 @@ DEFAULTS = {
     "model": "Qwen4-35B-A3B",
     "temperature": 0.2,
     "max_tokens": 2048,
+    # The advise stage emits longer structured output than triage; give it
+    # its own budget so a verbose step list cannot truncate the JSON.
+    "advise_max_tokens": 4096,
     "timeout_s": 180,
     "retries": 2,
 }
@@ -31,10 +34,11 @@ ENV_OVERRIDES = {
     "api_key": "TRIAGE_LLM_API_KEY",
     "temperature": "TRIAGE_LLM_TEMPERATURE",
     "max_tokens": "TRIAGE_LLM_MAX_TOKENS",
+    "advise_max_tokens": "TRIAGE_LLM_ADVISE_MAX_TOKENS",
     "timeout_s": "TRIAGE_LLM_TIMEOUT",
 }
 
-_NUMERIC = {"temperature", "max_tokens", "timeout_s", "retries"}
+_NUMERIC = {"temperature", "max_tokens", "advise_max_tokens", "timeout_s", "retries"}
 
 
 class LLMError(RuntimeError):

@@ -20,12 +20,15 @@ if HERE not in sys.path:
     sys.path.insert(0, HERE)
 
 from lib import db, generator, importer, views  # noqa: E402
-from lib import llm as llm_client, triage as triage_engine  # noqa: E402
+from lib import kb as kb_store  # noqa: E402
+from lib import llm as llm_client, recommend as reco_engine  # noqa: E402
+from lib import triage as triage_engine  # noqa: E402
 
 DEFAULT_DB = os.path.join(HERE, "data", "tickets.db")
 CORPUS = os.path.join(HERE, "corpus", "seed_tickets.json")
 MAPS = os.path.join(HERE, "config", "column_maps.json")
 EXPORT_DIR = os.path.join(HERE, "data", "exports")
+KB_DIR = os.path.join(HERE, "kb")
 
 
 def open_db(args):
@@ -135,6 +138,15 @@ def cmd_show(args):
         print()
         print(views.format_triage_card(
             res, note=f"{res['prompt_version']}, {res['model']}"))
+    adv = conn.execute(
+        "SELECT * FROM advice WHERE ticket_id = ? ORDER BY id DESC LIMIT 1",
+        (row["id"],)).fetchone()
+    if adv is not None:
+        reco = conn.execute(
+            "SELECT * FROM recommendations WHERE ticket_id = ? ORDER BY rank",
+            (row["id"],)).fetchall()
+        print()
+        print(views.format_advice_card(adv, reco))
     conn.close()
 
 
@@ -225,6 +237,116 @@ def cmd_queue(args):
     conn.close()
 
 
+def cmd_kb(args):
+    conn, path = open_db(args)
+    if args.kb_cmd == "sync":
+        ids = kb_store.sync(conn, KB_DIR)
+        print(f"synced {len(ids)} article(s) from kb/ into the DB")
+    elif args.kb_cmd == "list":
+        rows = kb_store.list_articles(conn)
+        if not rows:
+            print("no KB articles in the DB - run `triage.py kb sync` first")
+        for r in rows:
+            print(f"{r['id']:<8} v{r['version']}  [{r['category']}]  {r['title']}")
+            if r["tags"]:
+                print(f"         tags: {r['tags']}")
+        print(f"\n{len(rows)} article(s)")
+    elif args.kb_cmd == "search":
+        hits = kb_store.search(conn, args.query, category=args.category,
+                               k=args.limit)
+        if not hits:
+            print("no KB matches")
+        for h in hits:
+            print(f"{h['score']:6.1f}  {h['id']:<8} [{h['category']}]  {h['title']}")
+            print(f"        matched: {', '.join(h['matched'][:12])}")
+    conn.close()
+
+
+def _lookup_ticket(conn, id_arg):
+    row = conn.execute("SELECT * FROM tickets WHERE id = ?", (id_arg,)).fetchone()
+    if row is None and id_arg.isdigit():
+        row = conn.execute("SELECT * FROM tickets WHERE id = ?",
+                           (f"T-{int(id_arg):04d}",)).fetchone()
+    return row
+
+
+def cmd_recommend(args):
+    conn, path = open_db(args)
+    cfg = llm_client.load_config()
+    model = cfg.get("model")
+
+    def chat_fn(messages):
+        return llm_client.chat(messages, cfg,
+                               max_tokens=cfg.get("advise_max_tokens"))
+
+    if args.batch:
+        rows = reco_engine.batch_candidates(
+            conn, reco_engine.PROMPT_VERSION, model, limit=args.limit)
+        if not rows:
+            print("nothing to recommend (all triaged tickets have advice for "
+                  f"{model}/{reco_engine.PROMPT_VERSION}?)")
+            conn.close()
+            return
+        print(f"recommending for {len(rows)} ticket(s) with {model} "
+              f"(prompt {reco_engine.PROMPT_VERSION})...")
+        results = []
+        for n, row in enumerate(rows, 1):
+            try:
+                adv, cached = reco_engine.advise_ticket(
+                    conn, row, chat_fn, model=model, force=args.force)
+            except ValueError as e:
+                print(f"[{n}/{len(rows)}] {row['id']} -> SKIP ({e})", flush=True)
+                continue
+            n_cit = conn.execute(
+                "SELECT COUNT(*) AS c FROM recommendations WHERE ticket_id = ?",
+                (row["id"],)).fetchone()["c"]
+            tag = "cached" if cached else (
+                "REVIEW" if reco_engine.is_degraded(adv) else f"{n_cit} citation(s)")
+            print(f"[{n}/{len(rows)}] {row['id']} -> {tag}", flush=True)
+            results.append((adv, cached, n_cit))
+        s = reco_engine.summarize_advice(results)
+        conf = (f" | avg confidence: {s['avg_confidence']:.2f}"
+                if s["avg_confidence"] is not None else "")
+        print()
+        print(f"summary: {s['total']} advised | with citations: {s['with_citations']}"
+              f" | needs review: {s['needs_review']} | cached: {s['cached']}"
+              f" | flags raised: {s['total_flags']} | needs-info Qs: {s['total_needs_info']}"
+              f"{conf}"
+              + (f" | ungrounded-citation notes: {s['ungrounded_notes']}"
+                 if s["ungrounded_notes"] else ""))
+    else:
+        if not args.id:
+            print("give a ticket id (e.g. `recommend T-0042`) or --batch")
+            sys.exit(1)
+        row = _lookup_ticket(conn, args.id)
+        if row is None:
+            print(f"ticket {args.id} not found")
+            sys.exit(1)
+        try:
+            adv, cached = reco_engine.advise_ticket(
+                conn, row, chat_fn, model=model, force=args.force)
+        except ValueError as e:
+            print(str(e))
+            sys.exit(1)
+        print(views.format_ticket(row))
+        res = conn.execute(
+            "SELECT * FROM triage_results WHERE ticket_id = ? ORDER BY id DESC"
+            " LIMIT 1", (row["id"],)).fetchone()
+        if res is not None:
+            print()
+            print(views.format_triage_card(
+                res, note=f"{res['prompt_version']}, {res['model']}"))
+        reco = conn.execute(
+            "SELECT * FROM recommendations WHERE ticket_id = ? ORDER BY rank",
+            (row["id"],)).fetchall()
+        print()
+        print(views.format_advice_card(adv, reco))
+        if cached:
+            print()
+            print("(cached - use --force to re-run)")
+    conn.close()
+
+
 def build_parser():
     p = argparse.ArgumentParser(
         prog="triage.py",
@@ -283,6 +405,27 @@ def build_parser():
     s.add_argument("--category", help="filter by category")
     s.add_argument("--limit", type=int, default=50)
     s.set_defaults(fn=cmd_queue)
+
+    s = sub.add_parser("kb", help="knowledge base: sync markdown runbooks, list, search")
+    kb_sub = s.add_subparsers(dest="kb_cmd", required=True)
+    s2 = kb_sub.add_parser("sync", help="upsert kb/*.md into the DB")
+    s2.set_defaults(fn=cmd_kb)
+    s2 = kb_sub.add_parser("list", help="list KB articles in the DB")
+    s2.set_defaults(fn=cmd_kb)
+    s2 = kb_sub.add_parser("search", help="keyword-search KB articles")
+    s2.add_argument("query", help="free text to match against titles/tags/bodies")
+    s2.add_argument("--category", help="category bonus (same taxonomy as triage)")
+    s2.add_argument("--limit", type=int, default=5, help="max hits (default 5)")
+    s2.set_defaults(fn=cmd_kb)
+
+    s = sub.add_parser("recommend",
+                       help="grounded KB recommendations for one triaged ticket, or a batch")
+    s.add_argument("id", nargs="?", help="ticket id (e.g. T-0042 or 42)")
+    s.add_argument("--batch", action="store_true",
+                   help="recommend for triaged tickets lacking advice (priority order)")
+    s.add_argument("--limit", type=int, default=10, help="batch size (default 10)")
+    s.add_argument("--force", action="store_true", help="re-recommend even if cached")
+    s.set_defaults(fn=cmd_recommend)
     return p
 
 

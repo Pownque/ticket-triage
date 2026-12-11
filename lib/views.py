@@ -1,6 +1,8 @@
 """Plain-text output formatting for the CLI."""
 from __future__ import annotations
 
+import json
+
 
 def format_ticket_list(rows, note=""):
     if not rows:
@@ -68,4 +70,32 @@ def format_queue(rows):
         lines.append(f"{n:<4} {(r['priority'] or 'REV'):<4} {(r['sla_target'] or '-'):<15} "
                      f"{(r['category'] or 'review'):<20} {r['id']:<8} "
                      f"{'*' if r['requester_vip'] else '':<4} {conf:<5} {subj}")
+    return "\n".join(lines)
+
+
+def format_advice_card(adv, reco_rows=()):
+    lines = [f"--- RECOMMENDATIONS ({adv['prompt_version']}, {adv['model']}) ---"]
+    if reco_rows:
+        lines.append("Matched runbooks:")
+        for r in reco_rows:
+            score = f" (score {r['score']:.1f})" if r["score"] is not None else ""
+            why = f" - {r['snippet']}" if r["snippet"] else ""
+            lines.append(f"  {r['rank']}. {r['kb_article_id']}{score}{why}")
+    else:
+        lines.append("Matched runbooks: none cited")
+    lines.append("Resolution steps (grounded in KB):")
+    for ln in (adv["steps_md"] or "-").splitlines():
+        lines.append("  " + ln)
+    if adv["escalation"]:
+        lines.append(f"Escalation: {adv['escalation']}")
+    needs = json.loads(adv["needs_info"] or "[]")
+    if needs:
+        lines.append("Needs info:")
+        lines.extend(f"  - {q}" for q in needs)
+    flags = json.loads(adv["flags"] or "[]")
+    if flags:
+        lines.append("Flags: " + ", ".join(flags))
+    lines.append(f"Confidence: {adv['confidence']:.2f}")
+    if adv["notes"]:
+        lines.append(f"Notes: {adv['notes']}")
     return "\n".join(lines)

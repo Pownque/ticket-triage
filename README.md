@@ -5,8 +5,7 @@ or a helpdesk CSV/JSON export), break each one down into category, priority
 with rationale, knowledge-base-cited fixes, and next steps. Full plan and
 decision log: [PLAN.md](PLAN.md).
 
-**Status:** Phase 1 complete — schema + ingestion + CLI views. Triage engine,
-knowledge base, dashboard, and eval harness land in phases 2–6.
+**Status:** Phases 1–3 complete — ingestion + CLI, triage engine (rules + LLM, versioned), 19-article KB with grounded cited recommendations. Dashboard (phase 4), eval harness (5), and portfolio packaging (6) to come.
 
 ## Quickstart (Python 3 stdlib only — nothing to install)
 
