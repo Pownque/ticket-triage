@@ -161,24 +161,23 @@
   td { padding: 7px 10px; border-bottom: 1px solid var(--s2); vertical-align: top; }
   tr.row { cursor: pointer; }
   tr.row:hover td { background: var(--s2); }
-  td.subject { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  /* queue tables: fixed layout so width:100% is actually honored - auto
-     layout let the nowrap subject column's min-content push the table past
-     the viewport at <=1440px (alpha-0.0.3 responsive pass). Column widths
-     live on the col-* classes below; the subject column (no width) absorbs
-     the remainder and ellipsizes. Hidden columns drop out automatically. */
-  #q-results table { table-layout: fixed; }
-  #q-results th, #q-results td { overflow: hidden; text-overflow: ellipsis; }
-  .col-id { width: 62px; }
-  .col-req { width: 150px; }
-  .col-pri { width: 46px; }
-  .col-cat { width: 134px; }
-  .col-sla { width: 78px; }
-  .col-conf { width: 98px; }
-  .col-fix { width: 106px; }
-  .col-created { width: 130px; }
-  .col-source { width: 86px; }
-  .col-closed { width: 132px; }
+  /* Queue tables (alpha-0.0.3 rework, owner feedback): fluid auto layout -
+     the original 16:9 space utilization is back. Columns size to content
+     and stretch with width:100%; no fixed column widths, no breakpoint
+     hiding, no clipping - every column is visible at every width. The
+     subject column is the fluid absorber: it WRAPS instead of pushing the
+     table past the viewport (the old nowrap subject's min-content was the
+     root cause of the <=1440px overflow, not auto layout itself). Ticket
+     ids, priorities, SLA and source stay nowrap so they are always fully
+     readable on one line; as the viewport narrows, density gives way
+     instead of columns (responsive tiers below), and at <=1150px the
+     queue sits in a contained horizontal scroll box - a scrollbar only
+     appears when the table truly cannot fit, and the page itself never
+     scrolls sideways. */
+  td.subject { white-space: normal; overflow-wrap: anywhere; }
+  #q-results .col-id, #q-results .tid, #q-results .col-pri,
+  #q-results .col-sla, #q-results .col-conf, #q-results .col-source,
+  #q-results .col-created, #q-results .col-closed { white-space: nowrap; }
   /* KB rows: tag lists are single comma-delimited tokens - let them break
      when they cannot fit (alpha-0.0.3) */
   .kb-row { overflow-wrap: anywhere; }
@@ -211,7 +210,7 @@
   .grid { display: flex; gap: 26px; flex-wrap: wrap; margin-bottom: 10px; }
   .grid .cell .k { font-size: 11px; text-transform: uppercase; letter-spacing: .8px; color: var(--muted); }
   .grid .cell .v { font-size: 14px; margin-top: 2px; }
-  .confbar { display: inline-block; width: 90px; height: 6px; background: var(--s2); border-radius: 3px; overflow: hidden; vertical-align: middle; margin-left: 6px; }
+  .confbar { display: inline-block; width: clamp(40px, 5vw, 90px); height: 6px; background: var(--s2); border-radius: 3px; overflow: hidden; vertical-align: middle; margin-left: 6px; }
   .confbar i { display: block; height: 100%; background: var(--gold-dim); }
   .steps p { margin: 6px 0; }
   .steps ol, .steps ul { margin: 6px 0; padding-left: 22px; }
@@ -262,35 +261,45 @@
     letter-spacing: .4px; border-bottom: 1px solid var(--gold-dim);
   }
 
-  /* --- responsive columns (alpha-0.0.3) ---
+  /* --- responsive density (alpha-0.0.3 rework, owner feedback) ---
      MUST stay after the base rules they override: media queries add no
-     specificity, so a later base rule (e.g. .evaltbl's grid) would win
-     against an earlier @media block at equal specificity.
-     Tables shed low-priority columns as the viewport narrows so the page
-     never needs sideways scrolling. Two layout regimes:
-       rail  (>= 981px): sidebar 228px + content = vw - 280
-       stack (< 981px):  sidebar becomes a top bar, content = vw - 52
-     Column order of shedding (least important first): sla, conf, source,
-     created, category, requester. The full record always lives on the
-     ticket detail page. */
-  @media (max-width: 1279px) {
-    .col-sla, .col-conf { display: none; }
+     specificity, so a later base rule would win against an earlier
+     @media block at equal specificity.
+     Queue tables never hide or fixed-width columns: auto layout sizes
+     every column to its content and the subject column wraps to absorb
+     the squeeze. As the viewport narrows, DENSITY gives way instead of
+     columns:
+       <= 1340px  tighter cell padding; requester name, created/closed
+                  stamps and category/advice chips may wrap to a second
+                  line (spaces and hyphens are natural break points -
+                  nothing is ever clipped or hidden)
+       <= 1150px  the queue also sits in a contained horizontal scroll
+                  box (overflow-x:auto - a scrollbar appears only when
+                  the table truly cannot fit; the page itself never
+                  scrolls sideways). Trade-off: sticky column headers
+                  suspend inside the scroll box at these widths.
+       <= 900px   compact cell padding (5px 7px)
+       <= 519px   compact cell font, full-width inputs, eval-grid
+                  tightening
+     The eval grid keeps its small metadata shed (model/run_at at
+     <= 979px) - it is a metrics table, not the owner-facing queue. */
+  @media (max-width: 1340px) {
+    #q-results th, #q-results td { padding: 6px 8px; }
+    #q-results .who { white-space: normal; flex-wrap: wrap; }
+    #q-results .col-created, #q-results .col-closed { white-space: normal; }
+    #q-results .chip.cat, #q-results .chip.cited { white-space: normal; }
   }
-  @media (max-width: 1149px) {
-    .col-req { display: none; }
+  @media (max-width: 1150px) {
+    #q-results { overflow-x: auto; }
+  }
+  @media (max-width: 900px) {
+    #q-results th, #q-results td { padding: 5px 7px; }
   }
   @media (max-width: 979px) {
-    /* stacked regime: the content area regained the sidebar's width */
-    .col-req { display: table-cell; }
-    .col-source { display: none; }
     .evaltbl { grid-template-columns: 34px minmax(90px, 1fr) repeat(4, 56px); }
     .evaltbl .col-model, .evaltbl .col-runat { display: none; }
   }
-  @media (max-width: 899px) {
-    .col-cat, .col-created { display: none; }
-  }
   @media (max-width: 639px) {
-    .col-req { display: none; }
     main#view { padding: 14px 14px 48px; }
     /* stacked top bar: stats chips + footer get their own full-width lines
        so a wide chip row can never push past the viewport (alpha-0.0.3) */
@@ -298,7 +307,7 @@
     .sidebar-footer { flex-basis: 100%; flex-wrap: wrap; }
   }
   @media (max-width: 519px) {
-    .col-fix { display: none; }
+    #q-results td { font-size: 12px; }
     input[type="text"] { min-width: 0; width: 100%; }
     /* eval grid: the 979px tracks still overflow a phone-width card, so
        tighten both tracks and gaps here (alpha-0.0.3) */
@@ -594,7 +603,7 @@ async function refreshResults() {
         + '<td class="tid">' + esc(r.id) + "</td>"
         + '<td class="subject" title="' + esc(r.subject) + '">' + esc(r.subject) + "</td>"
         + '<td class="col-req">' + whoHtml(r.requester, r.requester_vip) + "</td>"
-        + '<td class="muted col-created">' + esc(r.created_at || "—") + "</td>"
+        + '<td class="muted col-created">' + (r.created_at ? fmtStamp(r.created_at) : "&mdash;") + "</td>"
         + '<td class="muted col-source">' + esc(r.source || "—") + "</td></tr>";
     }
     h += "</tbody></table>";
@@ -640,7 +649,7 @@ async function refreshResults() {
         + '<td class="subject" title="' + esc(r.subject) + '">' + esc(r.subject) + "</td>"
         + '<td class="col-req">' + whoHtml(r.requester, r.requester_vip) + "</td>"
         + "<td>" + chip(r.priority) + "</td>"
-        + '<td class="muted">' + (r.closed_at ? fmtStamp(r.closed_at) : "&mdash;") + "</td></tr>";
+        + '<td class="muted col-closed">' + (r.closed_at ? fmtStamp(r.closed_at) : "&mdash;") + "</td></tr>";
     }
     h += "</tbody></table>";
   }

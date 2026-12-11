@@ -45,14 +45,27 @@ release: auto-triage becomes a pressed button, not a scheduled process.
   OFF, settings persisted in the DB, single-flight lock, engine-probe
   skip, lives and dies with the tab. The page shows a live activity feed
   with per-action chips, totals, and pool usage.
-- **Responsive layout**: no sideways scrolling from 1920px down to 414px
-  (verified by a 12-width × 7-route browser sweep with fresh reloads).
-  Queue tables shed low-priority columns at fixed breakpoints (sla → conf
-  → source → created → category → requester → fix) with `table-layout:
-  fixed` so the subject column ellipsizes instead of overflowing; the eval
-  grid tightens at phone widths; stats chip rows wrap everywhere; the
-  stacked top bar (≤980px, half-split and portrait) gives chips and the
-  footer their own full-width lines.
+- **Responsive layout (reworked per owner feedback)**: fluid auto table
+  layout at every width — the original 16:9 space utilization is back.
+  Columns size to their content and stretch with the window; no fixed
+  column widths, no breakpoint column-hiding, no clipping. Every column
+  is visible at every width: source, requester, category, SLA and
+  confidence never shed. Ticket ids, priorities, SLA and source stay
+  nowrap (fully readable on one line); the subject column is the fluid
+  absorber and wraps instead of pushing the table past the viewport;
+  the confidence bar resizes with `clamp(40px, 5vw, 90px)`. As the
+  viewport narrows, density gives way instead of columns: tighter
+  padding + wrap-able names/stamps/chips at ≤1340px, a contained
+  horizontal scroll box at ≤1150px (a scrollbar appears only when the
+  table truly cannot fit — the page itself never scrolls sideways),
+  compact cells at ≤900px, phone font at ≤519px. Verified by a width
+  sweep (1920→414px, untriaged/triaged/completed) + 7-route regression:
+  zero page-level overflow, zero hidden or clipped cells, zero wrapped
+  ids in every cell; the 8-column triaged table needs no scrollbar down
+  to 768px. The eval grid keeps its small metadata shed (model/run_at at
+  ≤979px) — a metrics table, not the owner-facing queue. The stacked top
+  bar (≤980px, half-split and portrait) gives chips and the footer their
+  own full-width lines.
 
 ### Changed
 - Schema v3 (additive): `tickets.closed_at` stamped on close, cleared on

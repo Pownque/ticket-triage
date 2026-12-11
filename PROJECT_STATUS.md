@@ -16,7 +16,8 @@ project and points here.
 - **All 7 phases (0–6) complete, plus two owner change-list passes**:
   alpha-0.0.2 (settings + themes, split queues, auto-triage worker, About
   page, author credit, versioning) and alpha-0.0.3 (build label under the
-  credit, responsive layout verified 1920→414px, Completed-ticket
+  credit, fluid responsive layout verified 1920→414px (no column ever
+  hidden or clipped), Completed-ticket
   lifecycle, usage simulator, and the "Triage now" button addendum —
   pressing replaces scheduled ticking as the primary auto-triage control,
   with a live per-ticket feed). Feature-complete for v1.
