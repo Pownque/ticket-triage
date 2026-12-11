@@ -2,7 +2,7 @@
 
 **Status:** COMPLETE — all phases 0–6 shipped (2026-12-11). This file is the historical plan + decision log; the current-state resume point is [PROJECT_STATUS.md](PROJECT_STATUS.md).
 **Working name:** Ticket Triage Assistant · dir `D:\AI\ticket-triage\` · display name TBD
-**Owner:** seth8 (domain truth + decisions) · Hermes (build + structure)
+**Owner:** Pownque (domain truth + decisions) · Hermes (build + structure)
 **Last updated:** 2026-12-11
 
 ---

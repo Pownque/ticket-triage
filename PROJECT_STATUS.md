@@ -64,7 +64,7 @@ engine-check → `run --batch` → `recommend --batch` → `eval --run
 --with-advice`. See README.md Quickstart.
 
 **Interpreter note:** tests/CLI were verified on both the Hermes venv python
-and the stable user install `C:\Users\seth8\AppData\Local\Programs\Python\
+and the stable user install `%LOCALAPPDATA%\Programs\Python\
 Python313\python.exe` (3.13.3). The VBS launcher pins that absolute path —
 never bare `python` from PATH (first hit is the Hermes venv and drifts).
 
@@ -78,9 +78,13 @@ never bare `python` from PATH (first hit is the Hermes venv and drifts).
    deferred ("placeholder for now"). The eval's 13 KB-gap chips are the
    prioritized "write these next" backlog; KB-019 tag strengthening
    (loaner/spare/swap) is the known T-0023 retrieval fix candidate.
-3. **Git identity before any GitHub push** — repo-local placeholder
-   identity (seth8 / seth8@localhost). He must set real `user.name` /
-   `user.email` before pushing; publicness/timing is his call.
+3. **Git identity — RESOLVED 2026-12-11 (portfolio phase 0)** — global +
+   repo-local identity is now the GitHub noreply pair (Pownque /
+   <id>+Pownque@users.noreply.github.com); all 16 commits re-cut to it
+   before any push (tags alpha-0.0.1/2/3 re-pointed; messages, author
+   dates, and tagger dates preserved). Pre-push leftover: the VBS
+   launcher still pins a local-user interpreter path — genericize +
+   owner double-click verify before the repo goes public.
 4. **Stretch backlog (explicitly out of v1):** draft customer replies
    (v1.1 candidate) · duplicate detection · embedding retrieval ·
    analytics view · intake form · cloud-backend demo mode · public repo.
