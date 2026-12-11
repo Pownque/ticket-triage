@@ -132,6 +132,12 @@ Ingesting a real-style export: `python triage.py import myexport.csv
 Database path: `data/tickets.db` (override with `--db` or env
 `TICKET_TRIAGE_DB`). Generated state lives in `data/` and is git-ignored.
 
+## Screenshot
+
+Dashboard queue (dark gilded theme; responsive from 1920px down to phone width):
+
+![Ticket Triage dashboard — queue view](docs/img/dashboard-queue.png)
+
 ## Design principles
 
 1. **AI proposes, rules dispose.** The LLM never has the final say on
