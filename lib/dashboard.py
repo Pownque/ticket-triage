@@ -31,6 +31,7 @@ from . import db as db_mod
 from . import kb as kb_store
 from . import eval as eval_engine
 from . import simulator
+from . import triage as triage_engine
 
 ROOT = Path(__file__).resolve().parent.parent
 INDEX = ROOT / "web" / "index.html"

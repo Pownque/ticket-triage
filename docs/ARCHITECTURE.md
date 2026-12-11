@@ -189,13 +189,20 @@ demo works with the engine down.
   `serve --open` just re-open the browser instead of double-binding.
 - **Auto-triage worker** (alpha-0.0.2, `lib/autotriage.py`): a daemon thread
   inside the server process. Each tick probes the engine (down → skip +
-  record, never hot-retry), then triages up to 3 tickets lacking a
-  current-version row through the same pipeline the CLI uses. Settings
+  record, never hot-retry), then triages up to 3 tickets through the same
+  pipeline the CLI uses, prioritizing tickets with no triage history at all
+  (the dashboard's Untriaged pool) over stale-version re-triages, each tier
+  newest first — so a press visibly moves the segment counts. Settings
   (enabled, interval clamped 30–3600 s) persist in `meta`; a single-flight
   lock prevents overlap; degraded rows count as cached. It lives and dies
   with the tab lifecycle — nothing runs in the background once the dashboard
-  tab closes. `/api/autotriage` GET returns settings + state; POST updates
-  settings or triggers a forced tick ("Run a tick now").
+  tab closes. Since the alpha-0.0.3 addendum the primary control is the
+  **"Triage now" button** (Untriaged strip + Settings): one press runs one
+  batch and streams a live per-ticket feed (60-event ring + `running` flag
+  in `state()`; UI polls every 1.2 s). The scheduled worker is demoted to
+  an optional "Scheduled mode" toggle (default OFF). `/api/autotriage` GET
+  returns settings + state; POST updates settings or triggers an async
+  forced tick (`run_now`).
 - **Usage simulator** (alpha-0.0.3, `lib/simulator.py`): a second daemon
   thread with the same lifecycle contract as the auto-triage worker. Each
   tick picks one weighted-random action — intake a ticket from the

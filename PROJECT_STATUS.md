@@ -17,7 +17,9 @@ project and points here.
   alpha-0.0.2 (settings + themes, split queues, auto-triage worker, About
   page, author credit, versioning) and alpha-0.0.3 (build label under the
   credit, responsive layout verified 1920→414px, Completed-ticket
-  lifecycle, usage simulator). Feature-complete for v1.
+  lifecycle, usage simulator, and the "Triage now" button addendum —
+  pressing replaces scheduled ticking as the primary auto-triage control,
+  with a live per-ticket feed). Feature-complete for v1.
 - Repo: `D:\AI\ticket-triage\` — standalone git repo, branch `main`.
   Everything (code, DB, corpus, KB, tests, docs, launcher) lives in this one
   folder per the owner's one-folder rule.
@@ -28,7 +30,7 @@ project and points here.
   (migration verified on a 71-ticket copy).
 - Prompt versions: **triage-v2** (current; triage-v1 rows still cached for
   A/B) · **advise-v3**. Engine: Qwen4-35B-A3B at `http://127.0.0.1:8080/v1`.
-- Tests: **179/179** (15+26+29+21+22+22+44 across phases 1–5, 7–8; phase 6
+- Tests: **183/183** (15+26+29+21+22+22+48 across phases 1–5, 7–8; phase 6
   is packaging, no tests), stdlib unittest, no LLM/network — run in ~9 s.
 - Eval history (`eval_runs`): id 1 = triage-v1 baseline · id 2 = triage-v2 ·
   id 6 = canonical v2 + advice run (citation coverage 96%, 24/25 eligible).

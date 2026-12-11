@@ -640,5 +640,50 @@ class VersionTests(unittest.TestCase):
         self.assertEqual(__version__, "alpha-0.0.3")
 
 
+# --- triage-now pool priority (alpha-0.0.3 addendum) ---
+# The Untriaged segment counts tickets with NO triage rows, so the worker
+# and the simulator must drain that pool first - otherwise pressing
+# "Triage now" re-triages stale-row tickets and the segment counts never
+# move (the demo the button exists for).
+class PoolPriorityTests(TestBase):
+    def setUp(self):
+        super().setUp()
+        self.path, self.ids = self.make(3)
+        self.conn = db.connect(self.path)
+        self.model = llm_client.load_config().get("model")
+        # T-0001 (oldest) gets a stale-version row -> tier 1 candidate
+        insert_triage_row(self.conn, "T-0001", prompt_version="triage-v0",
+                          model=self.model)
+
+    def tearDown(self):
+        self.conn.close()
+        super().tearDown()
+
+    def ids_of(self, rows):
+        return [r["id"] for r in rows]
+
+    def test_worker_no_history_tickets_first(self):
+        rows = autotriage.untriaged_rows(
+            self.conn, triage_engine.PROMPT_VERSION, self.model, 10)
+        # tier 0 (no rows at all) newest first, stale-row ticket last
+        self.assertEqual(self.ids_of(rows), ["T-0003", "T-0002", "T-0001"])
+
+    def test_worker_batch_cap_prefers_no_history(self):
+        rows = autotriage.untriaged_rows(
+            self.conn, triage_engine.PROMPT_VERSION, self.model, 2)
+        self.assertEqual(self.ids_of(rows), ["T-0003", "T-0002"])
+
+    def test_simulator_same_priority(self):
+        rows = simulator.untriaged_open_rows(
+            self.conn, triage_engine.PROMPT_VERSION, self.model, 2)
+        self.assertEqual(self.ids_of(rows), ["T-0003", "T-0002"])
+
+    def test_closed_still_excluded_in_both_tiers(self):
+        db.set_ticket_status(self.conn, "T-0003", "closed")
+        rows = autotriage.untriaged_rows(
+            self.conn, triage_engine.PROMPT_VERSION, self.model, 10)
+        self.assertEqual(self.ids_of(rows), ["T-0002", "T-0001"])
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

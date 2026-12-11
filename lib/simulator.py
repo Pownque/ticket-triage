@@ -116,12 +116,17 @@ def set_settings(conn, *, enabled=None, interval_s=None):
 # --- candidate queries (all exclude closed tickets: completed tickets are
 # --- out of the work queue; the simulator only reopens them deliberately)
 def untriaged_open_rows(conn, prompt_version, model, batch):
+    # Same two-tier priority as autotriage.untriaged_rows: no-triage-history
+    # tickets first (they move the dashboard's Untriaged count), then
+    # stale-row tickets; each tier newest first.
     return conn.execute(
         "SELECT tk.* FROM tickets tk"
         " WHERE tk.status != 'closed' AND NOT EXISTS ("
         "   SELECT 1 FROM triage_results tr WHERE tr.ticket_id = tk.id"
         "    AND tr.prompt_version = ? AND tr.model = ?)"
-        " ORDER BY tk.created_at DESC, tk.id DESC LIMIT ?",
+        " ORDER BY (EXISTS (SELECT 1 FROM triage_results tr0"
+        "           WHERE tr0.ticket_id = tk.id)) ASC,"
+        "          tk.created_at DESC, tk.id DESC LIMIT ?",
         (prompt_version, model, max(1, int(batch)))).fetchall()
 
 

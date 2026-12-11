@@ -130,6 +130,28 @@
   .seg button b { font-weight: 600; }
   .q-auto { margin-left: auto; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 
+  /* Triage-now demo button + live feed (alpha-0.0.3 addendum): the
+     prominent control on the Untriaged queue - press it and watch each
+     ticket land. Colors come from theme vars (gold bg + surface text) so
+     both themes keep contrast; the brightness hover needs no theme edits. */
+  .triage-btn {
+    background: var(--gold); color: var(--s1); border: 1px solid var(--gold);
+    font-weight: 700; padding: 7px 18px; font-size: 13.5px; border-radius: 5px;
+    letter-spacing: .3px;
+  }
+  .triage-btn:hover:not(:disabled) { filter: brightness(1.12); color: var(--s1); }
+  .triage-btn:disabled { opacity: .55; filter: none; }
+  #at-feed { margin: -4px 0 14px; }
+  #at-feed:empty { display: none; }
+  .at-row {
+    font-size: 12.5px; padding: 3px 0; border-bottom: 1px solid var(--s2);
+    display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap;
+  }
+  .at-row .t { color: var(--muted); font-variant-numeric: tabular-nums; }
+  .at-row .id { color: var(--gold); font-weight: 600; }
+  .at-row.bad .id, .at-row.bad .d { color: var(--muted); }
+  .at-row.summary { border-bottom: none; color: var(--muted); font-style: italic; }
+
   table { width: 100%; border-collapse: collapse; }
   th {
     text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: .8px;
@@ -499,6 +521,7 @@ function renderQueue() {
     + '<span id="q-filters" style="display:contents"></span>'
     + '<span id="q-auto" class="q-auto"></span>'
     + "</div>"
+    + '<div id="at-feed"></div>'
     + '<div id="q-results"></div>';
   $view.innerHTML = h;
   document.getElementById("seg-untri").onclick = () => setQueueView("untriaged");
@@ -582,7 +605,8 @@ async function refreshResults() {
       + "<th class=\"col-conf\">conf</th><th class=\"col-fix\">fix</th></tr></thead><tbody>";
     if (!rows.length) {
       h += '<tr><td colspan="8" class="muted" style="padding:14px 10px">'
-        + "nothing triaged yet &mdash; run the CLI batch or enable auto-triage</td></tr>";
+        + "nothing triaged yet &mdash; press <b>Triage now</b> on the"
+        + " Untriaged queue, or run the CLI batch</td></tr>";
     }
     for (const r of rows) {
       let fix;
@@ -628,63 +652,125 @@ async function refreshResults() {
   }
 }
 
-// --- auto-triage strip (untriaged queue) ---
+// --- triage-now control (untriaged queue, alpha-0.0.3 addendum) ---
+// Demo surface: one prominent button + a live per-ticket feed, fed by the
+// worker's event ring (state().events) and running flag. The scheduled
+// worker stays in Settings as an optional hands-off mode (default OFF).
+let atPollTimer = null;
+
+function atPrevTickAt() {
+  return (autoCache && autoCache.state && autoCache.state.last_tick)
+    ? autoCache.state.last_tick.at : null;
+}
+
+function pollAutoTick(prevAt, onDone, onEach, tries) {
+  let n = tries || 75;                       // ~90 s ceiling, slow engines
+  clearInterval(atPollTimer);
+  atPollTimer = setInterval(async () => {
+    let st;
+    try { st = await api("/api/autotriage"); } catch (e) { return; }
+    autoCache = st;
+    if (onEach) onEach(st);
+    const state = st.state || {};
+    const lt = state.last_tick;
+    const done = !state.running && lt && lt.at !== prevAt;
+    if (done || --n <= 0) {
+      clearInterval(atPollTimer); atPollTimer = null;
+      if (onDone) onDone(st);
+    }
+  }, 1200);
+}
+
 async function renderAutoStrip() {
   const el = document.getElementById("q-auto");
   if (!el) return;
-  if (q.view !== "untriaged") { el.innerHTML = ""; return; }
+  if (q.view !== "untriaged") { el.innerHTML = ""; renderAutoFeed(); return; }
   let st;
   try { st = await api("/api/autotriage"); autoCache = st; }
   catch (e) {
-    el.innerHTML = '<span class="hint muted">auto-triage: unavailable &mdash; restart the dashboard server</span>';
+    el.innerHTML = '<span class="hint muted">triage API unavailable &mdash;'
+      + " restart the dashboard server</span>";
+    renderAutoFeed();
     return;
   }
   const s = st.settings || {};
-  const lt = (st.state || {}).last_tick;
+  const state = st.state || {};
+  const lt = state.last_tick;
   let status = s.enabled
-    ? "auto-triage on · every " + Math.round((s.interval_s || 300) / 60) + " min"
-    : "auto-triage off";
+    ? "scheduled mode on · every " + Math.round((s.interval_s || 300) / 60) + " min"
+    : "scheduled mode off";
   if (lt) {
     status += lt.skipped
-      ? " · last tick skipped (" + esc(lt.skipped) + ")"
-      : " · last tick: " + esc(lt.triaged) + " triaged"
+      ? " · last batch skipped (" + esc(lt.skipped) + ")"
+      : " · last batch: " + esc(lt.triaged) + " triaged"
         + (lt.degraded ? ", " + esc(lt.degraded) + " degraded" : "")
         + " at " + esc(String(lt.at || "").slice(11, 16));
   }
   el.innerHTML = '<span class="hint muted">' + status + "</span>"
-    + '<button type="button" id="q-auto-run" class="small">Run a tick now</button>';
-  document.getElementById("q-auto-run").onclick = e => {
-    const btn = e.target;
-    btn.disabled = true;
-    btn.textContent = "ticking…";
-    const prevAt = (autoCache.state || {}).last_tick
-      ? autoCache.state.last_tick.at : null;
-    postApi("/api/autotriage", { run_now: true })
-      .then(() => {
-        pollTick(prevAt, () => {
-          renderAutoStrip();
-          loadStats();
-          refreshResults();
-        }, 45);
-      })
-      .catch(() => { btn.disabled = false; btn.textContent = "Run a tick now"; });
-  };
+    + '<button type="button" id="q-auto-run" class="triage-btn"'
+    + (state.running ? " disabled" : "") + ">"
+    + (state.running ? "Triaging…" : "Triage now") + "</button>";
+  const btn = document.getElementById("q-auto-run");
+  if (btn && !state.running) {
+    btn.onclick = () => startTriageBatch();
+  } else if (state.running && !atPollTimer) {
+    // resume watching a batch that outlived a route change
+    pollAutoTick(atPrevTickAt(),
+      () => { renderAutoStrip(); loadStats(); refreshResults(); },
+      () => { renderAutoFeed(); });
+  }
+  renderAutoFeed();
 }
 
-function pollTick(prevAt, onDone, tries) {
-  let n = tries || 20;
-  const iv = setInterval(async () => {
-    let st;
-    try { st = await api("/api/autotriage"); } catch (e) { return; }
-    autoCache = st;
-    const lt = (st.state || {}).last_tick;
-    if (lt && lt.at !== prevAt) {
-      clearInterval(iv);
-      if (onDone) onDone(st);
-      return;
+function startTriageBatch() {
+  const btn = document.getElementById("q-auto-run");
+  if (!btn || btn.disabled) return;
+  btn.disabled = true;
+  btn.textContent = "Triaging…";
+  const prevAt = atPrevTickAt();
+  postApi("/api/autotriage", { run_now: true })
+    .then(() => {
+      pollAutoTick(prevAt,
+        () => { renderAutoStrip(); loadStats(); refreshResults(); },
+        () => { renderAutoFeed(); });
+    })
+    .catch(() => { btn.disabled = false; btn.textContent = "Triage now"; });
+}
+
+function renderAutoFeed() {
+  const el = document.getElementById("at-feed");
+  if (!el) return;
+  if (q.view !== "untriaged") { el.innerHTML = ""; return; }
+  const state = (autoCache && autoCache.state) || {};
+  const events = state.events || [];
+  const lt = state.last_tick;
+  if (!events.length && !state.running) { el.innerHTML = ""; return; }
+  const shown = events.slice(-14);
+  const rows = shown.map(ev => {
+    const t = '<span class="t">' + esc(String(ev.at || "").slice(11, 16)) + "</span>";
+    if (ev.skipped) {
+      return '<div class="at-row bad">' + t
+        + '<span class="d">batch skipped &mdash; ' + esc(ev.skipped)
+        + (ev.detail ? " (" + esc(ev.detail) + ")" : "") + "</span></div>";
     }
-    if (--n <= 0) clearInterval(iv);
-  }, 2000);
+    return '<div class="at-row' + (ev.ok ? "" : " bad") + '">' + t
+      + '<span class="id">' + esc(ev.ticket_id || "?") + "</span>"
+      + '<span class="d">' + esc(ev.detail || "") + "</span></div>";
+  });
+  if (events.length > shown.length) {
+    rows.unshift('<div class="at-row summary">&hellip; '
+      + esc(events.length - shown.length) + " earlier this session</div>");
+  }
+  if (state.running) {
+    rows.push('<div class="at-row summary">batch running &mdash; up to '
+      + esc(state.batch != null ? state.batch : "?")
+      + " tickets through the pipeline&hellip;</div>");
+  } else if (lt && !lt.skipped) {
+    rows.push('<div class="at-row summary">last batch: ' + esc(lt.triaged)
+      + " triaged, " + esc(lt.degraded)
+      + " degraded &mdash; press again for the next batch</div>");
+  }
+  el.innerHTML = rows.join("");
 }
 
 async function renderTicket(id) {
@@ -722,7 +808,7 @@ async function renderTicket(id) {
     left += "</div>";
   } else {
     left += '<div class="card hint">not triaged yet &mdash; run: <code>python triage.py run ' + esc(t.id) + "</code>"
-      + ' &nbsp;or enable auto-triage in <a href="#/settings">Settings</a>.</div>';
+      + ' &nbsp;or press <b>Triage now</b> on the <a href="#/queue">Untriaged queue</a>.</div>';
   }
 
   let right;
@@ -1126,7 +1212,7 @@ async function renderSettings() {
     + '<button type="button" id="th-light"' + (theme === "light" ? ' class="active"' : "") + ">Light</button>"
     + "</div></div></div>";
 
-  h += '<div class="card"><div class="card-label">AUTOMATION &mdash; SCHEDULED AUTO-TRIAGE</div>';
+  h += '<div class="card"><div class="card-label">AUTOMATION &mdash; AUTO-TRIAGE</div>';
   if (!st) {
     h += '<div class="hint muted">The auto-triage API is unavailable &mdash; this'
       + " dashboard server predates alpha-0.0.2. Close the tab and relaunch the"
@@ -1135,14 +1221,21 @@ async function renderSettings() {
     const s = st.settings || {};
     const state = st.state || {};
     const lt = state.last_tick;
-    h += '<div class="set-row"><div class="lbl"><b>Auto-triage</b>'
-      + '<div class="hint muted">While the dashboard is open, triages up to '
+    h += '<div class="set-row"><div class="lbl"><b>Primary control</b>'
+      + '<div class="hint muted">Press <b>Triage now</b> on the'
+      + ' <a href="#/queue">Untriaged queue</a> to triage a batch live &mdash;'
+      + " each ticket lands in a feed as it completes. The schedule below is an"
+      + " optional hands-off mode (default OFF): while the dashboard is open it"
+      + ' triages up to '
       + esc(state.batch != null ? state.batch : "?")
       + ' untriaged ticket(s) per tick through the normal pipeline (same rules'
       + " matrix, cache, and degrade path as the CLI). The engine is probed first;"
       + " a tick is skipped silently when the engine is down. Triage only &mdash;"
       + " recommendations stay manual. Nothing runs in the background once this"
-      + " tab closes.</div></div>"
+      + ' tab closes.</div></div></div>'
+      + '<div class="set-row"><div class="lbl"><b>Scheduled mode</b>'
+      + '<div class="hint muted">Hands-off background triage on an interval &mdash;'
+      + " off by default; the Triage-now button works regardless.</div></div>"
       + '<button type="button" id="at-toggle" class="small' + (s.enabled ? " on" : "")
       + '">' + (s.enabled ? "ON" : "OFF") + "</button></div>";
     const opts = [[120, "2 minutes"], [300, "5 minutes"], [900, "15 minutes"],
@@ -1205,10 +1298,9 @@ async function renderSettings() {
       const btn = e.target;
       btn.disabled = true;
       btn.textContent = "ticking…";
-      const prevAt = (autoCache.state || {}).last_tick
-        ? autoCache.state.last_tick.at : null;
+      const prevAt = atPrevTickAt();
       postApi("/api/autotriage", { run_now: true })
-        .then(() => { pollTick(prevAt, () => { renderSettings(); }, 45); })
+        .then(() => { pollAutoTick(prevAt, () => { renderSettings(); }, null); })
         .catch(() => { btn.disabled = false; btn.textContent = "Run a tick now"; });
     };
   }
@@ -1225,6 +1317,7 @@ const NAV_SECTIONS = {
 };
 function route() {
   if (simTimer) { clearInterval(simTimer); simTimer = null; }
+  if (atPollTimer) { clearInterval(atPollTimer); atPollTimer = null; }
   const hash = location.hash || "#/queue";
   const parts = hash.replace(/^#\//, "").split("/");
   const sect = parts[0] || "queue";

@@ -8,9 +8,25 @@ Pre-alpha work is logged in PLAN.md §18 (the append-only decision log).
 
 Owner's second change list: build-label placement, responsive layout, a
 Completed-tickets lifecycle, and a usage simulator that drives the real
-pipeline like a second helpdesk user.
+pipeline like a second helpdesk user. Plus a follow-up ask inside the same
+release: auto-triage becomes a pressed button, not a scheduled process.
 
 ### Added
+- **"Triage now" button** (Untriaged queue strip + Settings): the primary
+  auto-triage control. One press runs one batch of up to 3 tickets through
+  the real pipeline and streams a live per-ticket feed while it works —
+  each row shows the ticket, assigned priority, category, and confidence
+  as it lands, then a summary line ("last batch: 3 triaged, 0 degraded —
+  press again for the next batch"). The button disables to "Triaging…"
+  for the duration; the scheduled worker is demoted to an optional
+  "Scheduled mode" toggle in Settings (default OFF), so pressing is the
+  demo path and background ticking stays available for hands-off runs.
+- **Triage-pool priority**: the worker and simulator now drain tickets with
+  no triage history at all before re-triaging stale-row tickets (each tier
+  newest first). The dashboard's Untriaged segment counts no-history
+  tickets, so every press visibly moves the segment counts — found by
+  live smoke when a first batch re-triaged v1-row tickets and the sidebar
+  never moved.
 - **Build number under the author credit**: the sidebar footer reads
   "Built by Seth Luksik" with "ticket-triage · alpha-0.0.3" directly
   beneath it (bottom-left, every page).
@@ -52,13 +68,18 @@ pipeline like a second helpdesk user.
   bare ticket numbers resolve).
 
 ### Internal
-- 44 new phase-8 tests — the suite is now **179 tests** (phases 1–5,
+- 48 new phase-8 tests — the suite is now **183 tests** (phases 1–5,
   7–8), still no LLM/network (~9 s).
 - Live smoke on a throwaway DB copy at :8767 (the owner's :8766 instance
   untouched): migration preserved 71 tickets; close → Completed segment →
   reopen round-trip; simulator ticks ingested T-0072…T-0075, advised
   T-0009 with 2 citations, closed T-0050 through the real engine, with
-  sidebar counts moving live.
+  sidebar counts moving live. Triage-now button verified end-to-end:
+  press → "Triaging…" → 3 live feed rows → counts 28→25 untriaged /
+  46→49 triaged; Settings shows Primary control + Scheduled mode (OFF).
+  One bug found+fixed in smoke: `sqlite3.Row` has no `.get()` — the new
+  event-recording code crashed the tick (4 phase-7 tests caught it);
+  rows are subscripted directly now.
 
 ## [alpha-0.0.2] — 2026-12-11
 
