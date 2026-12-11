@@ -25,6 +25,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import unquote, parse_qs, urlparse
 
+from . import __version__
+from . import autotriage
 from . import db as db_mod
 from . import kb as kb_store
 from . import eval as eval_engine
@@ -79,6 +81,7 @@ def summary(conn):
                 "JOIN (SELECT ticket_id, MAX(id) AS mid FROM advice "
                 "      GROUP BY ticket_id) m ON m.mid = ad.id")["a"]
     return {
+        "version": __version__,
         "tickets": tickets,
         "triaged": triaged,
         "untriaged": tickets - triaged,
@@ -100,7 +103,7 @@ def queue_rows(conn, priority=None, category=None, search=None,
     """
     limit = max(1, min(int(limit), 500))
     q = ("SELECT tk.id, tk.subject, tk.requester, tk.requester_vip, "
-         "tk.created_at, tk.status, "
+         "tk.created_at, tk.status, tk.source, "
          "tr.category, tr.subcategory, tr.priority, tr.sla_target, "
          "tr.confidence, tr.model, tr.prompt_version, "
          "ad.id IS NOT NULL AS has_advice, "
@@ -223,6 +226,9 @@ def get_conn():
     conn = sqlite3.connect(DB_PATH)
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON")
+    # WAL (alpha-0.0.2): the auto-triage worker's writes must not block UI
+    # reads. journal_mode is persistent per DB file; local disk only.
+    conn.execute("PRAGMA journal_mode = WAL")
     return conn
 
 
@@ -265,6 +271,7 @@ def tab_watchdog(srv, timeout):
 
 class Handler(BaseHTTPRequestHandler):
     server_ref = None
+    worker_ref = None
     last_ping = time.time()
     tab_gone = False
 
@@ -349,6 +356,15 @@ class Handler(BaseHTTPRequestHandler):
             with get_conn() as conn:
                 self._json(eval_engine.eval_summary(
                     conn, limit=int((qs.get("limit") or ["10"])[0] or 10)))
+        elif path == "/api/autotriage":
+            with get_conn() as conn:
+                settings = autotriage.get_settings(conn)
+            worker = Handler.worker_ref
+            state = (worker.state() if worker is not None
+                     else {"batch": None, "last_tick": None,
+                           "thread_alive": False})
+            self._json({"settings": settings, "state": state,
+                        "version": __version__})
         else:
             self._json({"error": "not found"}, 404)
 
@@ -372,6 +388,35 @@ class Handler(BaseHTTPRequestHandler):
             self._json({"ok": True, "message": "server shutting down"})
             if self.server_ref is not None:
                 threading.Timer(0.3, self.server_ref.shutdown).start()
+        elif path == "/api/autotriage":
+            length = int(self.headers.get("Content-Length") or 0)
+            try:
+                body = json.loads(self.rfile.read(length)) if length else {}
+            except ValueError:
+                return self._json({"error": "bad JSON body"}, 400)
+            if not isinstance(body, dict):
+                return self._json({"error": "bad JSON body"}, 400)
+            with get_conn() as conn:
+                try:
+                    settings = autotriage.set_settings(
+                        conn,
+                        enabled=(body["enabled"]
+                                 if isinstance(body.get("enabled"), bool)
+                                 else None),
+                        interval_s=(body["interval_s"]
+                                    if body.get("interval_s") is not None
+                                    else None))
+                except (ValueError, TypeError) as e:
+                    return self._json({"error": str(e)}, 400)
+            started = False
+            if body.get("run_now") and Handler.worker_ref is not None:
+                # Async so a slow engine call never hangs the UI button;
+                # the worker records the outcome in state().last_tick.
+                threading.Timer(0.1, Handler.worker_ref.tick,
+                                kwargs={"force": True}).start()
+                started = True
+            self._json({"ok": True, "settings": settings,
+                        "tick_started": started})
         else:
             self._json({"error": "not found"}, 404)
 
@@ -399,6 +444,10 @@ def serve(host="127.0.0.1", port=DEFAULT_PORT, tab_timeout=90,
     Handler.server_ref = srv
     Handler.last_ping = time.time()
     Handler.tab_gone = False
+    # Auto-triage worker (alpha-0.0.2): runs only while the server lives;
+    # default OFF - enable it from Settings (#/settings) or POST /api/autotriage.
+    Handler.worker_ref = autotriage.AutoTriageWorker(DB_PATH)
+    Handler.worker_ref.start()
     if open_browser:
         webbrowser.open(url)
     if tab_timeout > 0:
@@ -408,11 +457,14 @@ def serve(host="127.0.0.1", port=DEFAULT_PORT, tab_timeout=90,
         print(f"ticket-triage dashboard: {url} "
               f"(stops when the tab closes; backstop {tab_timeout}s)")
         print("No shutdown button: close the tab and the server stops by itself.")
+        print("Auto-triage worker: OFF by default - enable in Settings (#/settings).")
     try:
         srv.serve_forever()
     except KeyboardInterrupt:
         pass
     finally:
+        if Handler.worker_ref is not None:
+            Handler.worker_ref.stop()
         srv.server_close()
     if sys.stdout is not None:
         print("Stopped.")
