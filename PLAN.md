@@ -1,0 +1,239 @@
+# Ticket Triage Assistant — Project Plan
+
+**Status:** PLANNING ONLY — no code yet (his call, 2026-12-10)
+**Working name:** Ticket Triage Assistant · dir `D:\AI\ticket-triage\` · display name TBD
+**Owner:** seth8 (domain truth + decisions) · Hermes (build + structure)
+**Last updated:** 2026-12-10
+
+---
+
+## 1. One-liner
+
+A pseudo helpdesk that ingests IT-support tickets, breaks each one down (category, priority, rationale), and recommends fixes from a knowledge base — a portfolio piece demonstrating AI-assisted tool building for the IT-support → AI-assisted-development move.
+
+## 2. Why this project
+
+Two-track job goal: next job = IT support (stability), target = AI-assisted development / AI-implementation roles. The project must serve **both audiences at once**:
+
+| Audience | What they must see |
+|---|---|
+| IT support / helpdesk hiring manager | Domain fluency: triage, priority matrix, SLAs, escalation, runbooks — their daily world, done better with AI |
+| AI-adjacent / dev hiring manager | Real AI engineering: LLM integration, structured outputs, retrieval, confidence scoring, an eval harness, prompt versioning |
+| The interview itself | A 5-minute live demo that runs locally + a documented build process he can narrate |
+
+**Success criteria (v1 "done"):**
+
+1. ≥ 50 tickets ingested (generated and/or imported).
+2. One command triages a batch: category, priority + rationale, KB-backed fix recommendations, next steps, flags.
+3. Dashboard shows a priority-sorted queue and per-ticket breakdown cards.
+4. Golden-set eval reports category/priority accuracy + KB hit-rate, re-runnable after any prompt change.
+5. README + demo script let a stranger run the demo cold.
+
+## 3. Users & stories
+
+Actors: a support agent (him), a hiring manager watching a demo.
+
+- As an agent, I import or generate a ticket and get a **triage card**: category/subcategory, P1–P4 priority with rationale, SLA target.
+- As an agent, I see **recommended fixes** drawn from the knowledge base with confidence + cited sources, plus next steps; if the ticket is missing detail, I get **"ask the requester"** questions instead of a guess.
+- As an agent, the **queue sorts by priority and age**; I can filter by category/status.
+- As a demoer, I show: ticket in → breakdown out → KB-cited fix → the eval page proving quality.
+- As a maintainer, I add a KB article (markdown) and re-run triage; recommendations improve immediately.
+
+## 4. Scope
+
+**v1 — IN:**
+
+- **Ingestion:** synthetic ticket generator (seeded, reproducible) + CSV/JSON importer with configurable column mapping (ServiceNow/Jira/Zendesk-style exports) + manual `triage add`.
+- **Triage pipeline:** normalize → classify → urgency/impact scoring → priority (rules + LLM hybrid) → KB retrieval → grounded fix recommendations → next steps / needs-info questions → flags (security, VIP, sensitive data).
+- **Storage:** SQLite — tickets, triage results, KB, recommendations, eval cases/runs.
+- **Interfaces:** CLI (argparse) + web dashboard (dark/gold house style, tab-lifecycle server).
+- **Evaluation:** golden set (~30–50 labeled tickets) + accuracy harness.
+- **Packaging:** README, architecture diagram, demo script, decision log.
+
+**v1 — OUT (stretch backlog, §14):**
+
+- Real helpdesk integrations (Zendesk/Jira APIs), auto-assignment, SLA timers/notifications.
+- Embedding-based retrieval (v1 = keyword/TF-IDF).
+- Draft customer replies (strong v1.1 candidate).
+- Duplicate detection, advanced analytics, multi-user/auth, cloud deployment.
+
+## 5. Architecture
+
+```
+ [CSV/JSON export]     [synthetic generator]
+        \                    /
+         \                  /
+      INGESTION  (normalize · map columns · redact · dedupe)
+                |
+           [SQLite] tickets
+                |
+        TRIAGE PIPELINE
+  normalize → classify → urgency/impact → priority (rules+LLM)
+  → KB retrieval → grounded recommendations → flags/questions
+                |                  |
+         [LLM backend]        [KB store]
+   OpenAI-compatible client   markdown runbooks,
+   default: local engine      keyword retrieval v1
+   :8080, any compatible
+                |
+        TRIAGE RESULTS (SQLite, versioned)
+                |
+        ┌───────┴────────┐
+       CLI          WEB DASHBOARD
+    (argparse)   (stdlib http.server, dark/gold)
+                |
+        EVAL HARNESS (golden set → metrics → regression check)
+```
+
+**Design principles:**
+
+1. **AI proposes, rules dispose.** The LLM proposes category/priority/recommendations; deterministic rules validate or override on anything safety- or SLA-relevant (security keywords always escalate; P1 requires high impact; VIP bumps one level). Every override is logged. → Trustworthy demo + strong interview talking point.
+2. **Every AI output carries confidence + model + prompt_version** → evaluable, debuggable, reproducible.
+3. **Provider-agnostic LLM client** (OpenAI-compatible `/v1/chat/completions`): default = local engine, swappable to any compatible endpoint via config. Demo-safe offline; shows architecture skill.
+4. **Structured outputs with validation:** JSON-schema-constrained per stage; parse failure → retry → graceful degrade to "needs human review" (never crash the batch).
+5. **Cache triage results** keyed by (ticket, prompt_version, model) — batches never recompute; demos survive engine downtime.
+
+## 6. Data model (sketch)
+
+- `tickets(id, source, subject, body, requester, requester_vip, created_at, imported_at, status, raw_json)`
+- `triage_results(id, ticket_id, category, subcategory, urgency, impact, priority, sla_target, rationale, confidence, needs_info json, flags json, model, prompt_version, created_at)`
+- `kb_articles(id, title, category, tags, body_md, version, updated_at)`
+- `recommendations(id, ticket_id, kb_article_id, score, rank, snippet)`
+- `eval_cases(id, ticket_id, expected_category, expected_priority, expected_kb, notes)`
+- `eval_runs(id, prompt_version, model, run_at, cat_accuracy, pri_accuracy, kb_hit_rate, avg_confidence, notes)`
+
+## 7. Triage pipeline (stages)
+
+1. **Ingest & normalize:** strip signatures/quoted history, normalize whitespace, redact obvious PII patterns (regex mask), flag duplicates by simple similarity.
+2. **Classify:** taxonomy v1 — `hardware` (laptop/mobile/peripherals/docks/printers), `software` (apps/OS/licenses/crashes), `network` (VPN/Wi-Fi/remote access), `email-calendar` (Outlook/mail flow/sharing), `access-credentials` (passwords/MFA/lockouts/provisioning), `security` (phishing/compromise/policy — always escalation path), `facilities-other`. LLM output constrained to the list.
+3. **Score:** urgency (1–4, how fast) × impact (1–4, how many/how bad) → priority matrix:
+   - P1 Critical → SLA 1 h · P2 High → 4 h · P3 Medium → 1 business day · P4 Low → 3 business days (all configurable).
+   - Rule overrides on top (security → min P2; VIP → +1 level; company-wide outage signals → P1). Overrides logged with reason.
+4. **Retrieve:** keyword/TF-IDF over KB articles (stdlib) → top-k. Embeddings = stretch (local engine can serve them later).
+5. **Recommend:** LLM synthesizes fix steps **grounded in retrieved articles** — must cite article IDs; ungrounded advice is down-weighted and flagged. Per-recommendation confidence.
+6. **Complete:** next steps, escalation path, needs-info questions when the ticket lacks detail, flags (security / VIP / sensitive data / duplicate-suspect).
+7. **Persist** with prompt_version + model stamps for eval.
+
+**Local-engine reality check:** Qwen4 runs thinking-high by default, so batch triage is slower than a cloud API. Mitigations: small stage-specific prompts, per-ticket result cache, batch sizes in the tens, optional engine-side effort tuning. 50–100 tickets is a comfortable demo batch.
+
+## 8. Knowledge base — researched + validated
+
+15–25 seed runbooks on common IT-support problems. Candidate list:
+
+password reset · MFA reset · account lockout · VPN connection failure · Outlook/OST corruption · printer share offline · new-hire onboarding kit · software install/license request · laptop battery/power issues · blue-screen/safe-mode triage · monitor/dock setup · mobile device enrollment (Intune/Entra) · phishing report procedure · access-request workflow · disk-full cleanup · remote-support session request · password-vault access · VIP fast path · after-hours escalation.
+
+- **Format:** one markdown file per article — front matter (title, category, tags, version) + sections: Symptoms / Likely causes / Resolution steps / Escalation / References. KB lives in the repo → versioned and reviewable.
+- **Authorship model (REVISED decision §17.5, 2026-12-10):** agent researches and drafts every article from established practices + authoritative public documentation (Microsoft Learn, vendor KB articles, industry guidance); each article carries a References section with source links. He reviews/validates as editor — his support experience is the authenticity check, not the source. Interview line: *"the runbooks are researched from vendor-documented procedures and validated against my years in support; the tool makes them searchable and actionable."*
+- **Research standard:** no invented fixes — every resolution step traces to a documented practice or his validated judgment; anything uncertain gets flagged for his review rather than guessed. (Same evidence rule as the job-search postings: real sources, cited.)
+
+## 9. Ingestion
+
+- **Synthetic generator:** seeded script + LLM-authored corpus, target 50–100 tickets across the taxonomy; mix of clean/messy, terse/verbose, complete/missing-detail. Deterministic seed → reproducible demos. Stored as JSON and CSV both ways.
+- **CSV/JSON importer:** config-file column mapping (source columns → schema); dry-run preview; import report. Accepts ServiceNow/Jira/Zendesk-style exports → the "plugs into your helpdesk" story without touching a real system.
+- **Manual intake:** `triage add` (and a dashboard intake form in the stretch backlog).
+
+## 10. AI backend
+
+- Client: OpenAI-compatible chat-completions over stdlib HTTP (no deps). Config: `base_url`, `model`, temperature, max_tokens, retries.
+- **Default:** local engine `http://127.0.0.1:8080/v1` (whatever is loaded — Basalt or llama.cpp fallback). CLI fails gracefully with a clear "engine not up" message; everything except triage works without it.
+- **Optional:** any OpenAI-compatible cloud endpoint via config (his call whether to expose; keys via env/config, never committed).
+- Prompt strategy: small stage-specific prompts; taxonomy + priority matrix embedded; few-shot examples drawn from the golden set's *non-eval* half (keep eval clean); every prompt stamped with a version.
+
+## 11. Interfaces
+
+**CLI (phases 1–3):**
+
+```
+triage.py generate --count 60 --seed 7     # synthetic corpus
+triage.py import tickets.csv --map snow    # CSV import via column map
+triage.py list --status new [--filter ...]
+triage.py show T-0042
+triage.py run T-0042                       # triage one ticket
+triage.py run --batch --limit 20
+triage.py queue                            # priority-sorted queue
+triage.py kb add|list|search
+triage.py eval --run                       # golden-set eval
+triage.py serve                            # dashboard (phase 4)
+```
+
+**Web dashboard (phase 4):** single `index.html`, inline CSS/JS, stdlib `http.server`, **gilded dark/gold house style**, tab-lifecycle server (ping/goodbye, port probe, `--tab-timeout` backstop — per the subscriptions-tool pattern). Views: **Queue** (priority-sorted, filters) · **Ticket detail** (triage card + recommendations) · **KB browser** · **Eval results**. The dashboard is the interview demo surface — it must look sharp in ten seconds.
+
+## 12. Evaluation — the differentiator
+
+Most portfolio AI toys generate; almost none **measure**. This one does:
+
+- **Golden set:** 30–50 tickets with human-labeled category + priority + expected KB article(s). Labeled by him (domain truth); agent may draft labels for his review.
+- **Metrics:** category accuracy · priority exact + within-1 · KB hit-rate@3 · average confidence · rule-override count · needs-info quality (manual 1–5 rubric).
+- **Harness:** `triage eval --run` executes the pipeline over the golden set, writes an `eval_runs` row, prints a table. Re-run after every prompt change → regression safety.
+- Interview payload: *"I version prompts and measure accuracy changes — here's the harness."*
+
+## 13. Security & privacy
+
+- Synthetic corpus by default; **no real PII anywhere** in the repo.
+- Importer redaction hooks (regex masks for phone/email/ID-like patterns in stored bodies).
+- If real exports are ever imported: anonymize before import, documented step.
+- No secrets in the repo; config via env/config file; `.gitignore` hygiene from day one.
+
+## 14. Build phases (each ends working and demoable)
+
+| Phase | Deliverable | Acceptance criterion |
+|---|---|---|
+| **0 — Planning** | This doc; decisions locked | §17 answered; schema + KB seed list agreed |
+| **1 — Skeleton + ingestion** | Repo layout, SQLite schema, generator + importer, `list`/`show` | ≥ 50 tickets in DB, listable/filterable via CLI |
+| **2 — Triage engine v1** | LLM client; classify + priority stages with rules matrix; results stored versioned | 20 tickets triaged end-to-end with rationale + confidence |
+| **3 — KB + recommendations** | ≥ 15 seed articles; retrieval; grounded recommendations; needs-info + flags | Top-10 category tickets get cited fixes |
+| **4 — Dashboard** | Queue + ticket detail + KB browser (gilded, tab lifecycle) | Full demo flow in the browser |
+| **5 — Evaluation** | Golden set + harness + metrics output | Reproducible accuracy report; one prompt iteration measurably improves a metric |
+| **6 — Portfolio packaging** | README, architecture diagram, demo script, decision-log write-up, repo polish | A stranger can run the demo from the README cold |
+
+Pacing: sessions, not deadlines — each phase is 1–3 working sessions; any phase leaves a working increment. Long batch triage can ride the idle-gated scheduler if it ever collides with live sessions.
+
+**Stretch backlog:** draft customer replies · duplicate detection · embedding retrieval · analytics view · intake form · cloud-backend demo mode · public GitHub repo with clean history.
+
+## 15. Portfolio packaging & job-search integration
+
+- README: overview, architecture diagram (ASCII is fine), quickstart, **"what this demonstrates"** mapped to job requirements.
+- 5-minute demo script: queue → top ticket → breakdown → KB-cited fix → eval page.
+- Interview talking points (drafted in phase 6): the domain→AI bridge story; "AI proposes, rules dispose"; eval discipline; documented AI-assisted build process.
+- **The build process is itself evidence:** this plan + the decision log (§18) record how he works with an AI assistant — that's the meta-demonstration for "AI-assisted development."
+- Repo/version control: decision at phase 1 — a standalone git repo inside `D:\AI\ticket-triage\` (does not touch the harness-root "no git yet" rule), optionally pushed to GitHub when polished. His call on timing/publicness.
+- Resume/portfolio line: his call, when the repo is presentable. (Resume file itself stays untouched per his rule.)
+- Optional: a short write-up / LinkedIn post about building it with AI assistance.
+
+## 16. Risks & mitigations
+
+| Risk | Mitigation |
+|---|---|
+| Scope creep (the big one) | v1 list frozen (§4); stretch items live in the backlog; phase acceptance criteria gate progress |
+| Demo depends on the local engine | Everything except triage runs engine-free; triage results cached; pre-triaged demo batch |
+| LLM output instability | Structured outputs + validation + retry + graceful degrade; prompt versioning + eval catch regressions |
+| KB authorship burden | Start with 15 articles from the top ticket categories; template makes additions cheap |
+| Batch triage slow on local engine | Small prompts, caching, batch sizes in the tens, optional effort tuning |
+| Time/energy during job hunt | Phases are small; every increment is demoable; no fixed deadline |
+
+## 17. Decisions & defaults
+
+**ALL CONFIRMED by user (2026-12-10):**
+
+1. **Ticket corpus:** synthetic LLM-generated corpus + generic CSV importer (ServiceNow/Jira/Zendesk-style column mapping). Self-contained, no privacy issues, real ingestion story.
+2. **AI backend:** provider-agnostic OpenAI-compatible client; local engine default (`:8080`), any compatible endpoint configurable via config.
+3. **Web/UI stack:** Python stdlib-first (house convention: sqlite3 + argparse + http.server, zero pip installs). Alt was FastAPI/uvicorn.
+4. **Output scope:** full breakdown set confirmed — classification · priority + rationale + SLA · KB-cited recommendations · next steps/escalation · needs-info questions · flags. Draft customer replies deferred to v1.1.
+5. **KB authorship (REVISED 2026-12-10):** agent researches + drafts all runbooks from established practices and authoritative public docs (Microsoft Learn, vendor KBs), cited; he reviews/validates as editor. Conceptual project — KB need not come from his ground truth; his support experience is the authenticity check, not the source.
+
+## 18. Decision log
+
+*(append-only — this is the AI-assisted-process evidence)*
+
+- 2026-12-10 — Plan drafted. Planning-only per his instruction; no code until decisions §17 are confirmed.
+- 2026-12-10 — Decisions 1–2 CONFIRMED by user: synthetic corpus + CSV importer; provider-agnostic backend, local default.
+- 2026-12-10 — Decisions 3–5 unanswered (decision form timed out): proceeding on recommended defaults as PROVISIONAL — stdlib-first stack; full output set (draft replies = v1.1); he supplies KB fixes, agent structures them. Changeable anytime (§17).
+- 2026-12-10 — Re-asked 3–5: #3 stack CONFIRMED stdlib-first; #5 KB authorship CONFIRMED (he supplies fixes, agent structures). #4 output scope: he asked for a plain-language rephrase — example walkthrough given, awaiting answer; full-set default still provisional.
+- 2026-12-10 — #4 CONFIRMED after plain-language walkthrough: all four breakdown outputs in v1 (draft replies stay v1.1). ALL FIVE DECISIONS FINAL — planning phase complete; awaiting greenlight to start Phase 1.
+- 2026-12-10 — #5 REVISED by user: KB authorship flips from "he supplies fixes, agent structures" to "agent researches + drafts from vendor/public docs (cited), he validates as editor." Conceptual project; ground-truth sourcing not required. §8 updated to match; research standard added (no invented fixes, everything traced or flagged).
+
+## 19. Conventions & references
+
+- House conventions: `D:\AI` workspace; one dir per tool; local-tool-builder skill (stdlib-first, SQLite, gilded dark/gold UI, tab-lifecycle server, hidden `.vbs` launchers).
+- LLM engine: OpenAI-compatible at `localhost:8080` (see AGENTS.md + strata skill; single-engine constraint — long batches can ride the idle-gated scheduler).
+- Handoff context: `D:\AI\experience\STATE.md`.

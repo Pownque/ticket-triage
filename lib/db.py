@@ -1,0 +1,162 @@
+"""SQLite schema + helpers for ticket-triage.
+
+Schema mirrors PLAN.md section 6. Phase 1 uses: meta, tickets.
+Later phases populate: triage_results, kb_articles, recommendations,
+eval_cases, eval_runs - all tables are created up front so later phases
+only insert.
+"""
+from __future__ import annotations
+
+import datetime
+import hashlib
+import json
+import re
+import sqlite3
+
+SCHEMA_VERSION = 1
+
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS meta (
+  key   TEXT PRIMARY KEY,
+  value TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS tickets (
+  id            TEXT PRIMARY KEY,
+  source        TEXT NOT NULL,
+  subject       TEXT NOT NULL,
+  body          TEXT NOT NULL,
+  body_hash     TEXT,
+  requester     TEXT,
+  requester_vip INTEGER NOT NULL DEFAULT 0,
+  created_at    TEXT,
+  imported_at   TEXT NOT NULL,
+  status        TEXT NOT NULL DEFAULT 'new',
+  raw_json      TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_tickets_status  ON tickets(status);
+CREATE INDEX IF NOT EXISTS idx_tickets_created ON tickets(created_at);
+CREATE INDEX IF NOT EXISTS idx_tickets_hash    ON tickets(body_hash);
+
+CREATE TABLE IF NOT EXISTS triage_results (
+  id             INTEGER PRIMARY KEY AUTOINCREMENT,
+  ticket_id      TEXT NOT NULL REFERENCES tickets(id),
+  category       TEXT,
+  subcategory    TEXT,
+  urgency        INTEGER,
+  impact         INTEGER,
+  priority       TEXT,
+  sla_target     TEXT,
+  rationale      TEXT,
+  confidence     REAL,
+  needs_info     TEXT,
+  flags          TEXT,
+  model          TEXT,
+  prompt_version TEXT,
+  created_at     TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_triage_ticket ON triage_results(ticket_id);
+
+CREATE TABLE IF NOT EXISTS kb_articles (
+  id         TEXT PRIMARY KEY,
+  title      TEXT NOT NULL,
+  category   TEXT,
+  tags       TEXT,
+  body_md    TEXT NOT NULL,
+  version    INTEGER NOT NULL DEFAULT 1,
+  updated_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS recommendations (
+  id            INTEGER PRIMARY KEY AUTOINCREMENT,
+  ticket_id     TEXT NOT NULL REFERENCES tickets(id),
+  kb_article_id TEXT NOT NULL REFERENCES kb_articles(id),
+  score         REAL,
+  rank          INTEGER,
+  snippet       TEXT
+);
+CREATE INDEX IF NOT EXISTS idx_reco_ticket ON recommendations(ticket_id);
+
+CREATE TABLE IF NOT EXISTS eval_cases (
+  id                INTEGER PRIMARY KEY AUTOINCREMENT,
+  ticket_id         TEXT NOT NULL REFERENCES tickets(id),
+  expected_category TEXT,
+  expected_priority TEXT,
+  expected_kb       TEXT,
+  notes             TEXT
+);
+
+CREATE TABLE IF NOT EXISTS eval_runs (
+  id             INTEGER PRIMARY KEY AUTOINCREMENT,
+  prompt_version TEXT,
+  model          TEXT,
+  run_at         TEXT NOT NULL,
+  cat_accuracy   REAL,
+  pri_accuracy   REAL,
+  kb_hit_rate    REAL,
+  avg_confidence REAL,
+  notes          TEXT
+);
+"""
+
+
+def connect(db_path):
+    conn = sqlite3.connect(db_path)
+    conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA foreign_keys = ON")
+    return conn
+
+
+def init_db(conn):
+    """Create/upgrade schema; record schema_version in meta."""
+    conn.executescript(SCHEMA)
+    row = conn.execute("SELECT value FROM meta WHERE key = 'schema_version'").fetchone()
+    if row is None:
+        conn.execute("INSERT INTO meta (key, value) VALUES ('schema_version', ?)",
+                     (str(SCHEMA_VERSION),))
+    elif int(row["value"]) > SCHEMA_VERSION:
+        raise RuntimeError(
+            f"DB schema version {row['value']} is newer than this code "
+            f"({SCHEMA_VERSION}); upgrade ticket-triage before use")
+    conn.commit()
+
+
+def body_hash(subject, body):
+    """Normalized SHA-256 of subject+body - used for cross-source dedupe."""
+    norm = re.sub(r"\s+", " ", f"{subject}\n{body}".lower()).strip()
+    return hashlib.sha256(norm.encode("utf-8")).hexdigest()
+
+
+def find_by_hash(conn, h):
+    row = conn.execute("SELECT id FROM tickets WHERE body_hash = ?", (h,)).fetchone()
+    return row["id"] if row else None
+
+
+def next_ticket_id(conn):
+    row = conn.execute(
+        "SELECT MAX(CAST(substr(id, 3) AS INTEGER)) AS m FROM tickets WHERE id LIKE 'T-%'"
+    ).fetchone()
+    return f"T-{(row['m'] or 0) + 1:04d}"
+
+
+def insert_ticket(conn, *, source, subject, body, requester=None, vip=False,
+                  created_at=None, status="new", raw=None):
+    """Insert one ticket; returns its new id.
+
+    Does NOT check duplicates - callers must dedupe first via find_by_hash.
+    """
+    now = datetime.datetime.now().strftime("%Y-%m-%dT%H:%M:%S")
+    tid = next_ticket_id(conn)
+    conn.execute(
+        "INSERT INTO tickets (id, source, subject, body, body_hash, requester,"
+        " requester_vip, created_at, imported_at, status, raw_json)"
+        " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        (tid, source, subject, body, body_hash(subject, body), requester,
+         1 if vip else 0, created_at, now, status,
+         json.dumps(raw) if raw is not None else None),
+    )
+    return tid
+
+
+def count_tickets(conn):
+    return conn.execute("SELECT COUNT(*) AS c FROM tickets").fetchone()["c"]

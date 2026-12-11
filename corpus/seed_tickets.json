@@ -1,0 +1,712 @@
+[
+  {
+    "id": "S-001",
+    "subject": "Locked out after changing password on my phone",
+    "body": "i changed my password on my phone this morning and now my laptop says incorrect password every time. locked me out after like 4 tries. i have a presentation at 10am. please help. did the phone sync change it everywhere or just the phone?",
+    "requester": "Dana Whitfield",
+    "vip": false,
+    "category_hint": "access-credentials",
+    "style": "messy/terse",
+    "detail": "partial"
+  },
+  {
+    "id": "S-002",
+    "subject": "MFA reset needed - new phone, lost authenticator",
+    "body": "I got a new phone over the weekend and the old one's authenticator didn't transfer, so I can't approve sign-ins anymore. I'm locked out of the portal and email. I can verify my identity any way you need - video call or bring ID to the office. What's the fastest path?",
+    "requester": "Marcus Lee",
+    "vip": false,
+    "category_hint": "access-credentials",
+    "style": "clean/normal",
+    "detail": "complete"
+  },
+  {
+    "id": "S-003",
+    "subject": "Account locking itself every few minutes",
+    "body": "My account keeps locking. Every 10 minutes or so. I'm not typing anything wrong, I log in fine and then 10 minutes later BAM, locked out again. Fourth time today. I have to call my manager to unlock me each time?? This is absurd, I can't get any work done.",
+    "requester": "Priya Raman",
+    "vip": false,
+    "category_hint": "access-credentials",
+    "style": "messy/frustrated",
+    "detail": "partial"
+  },
+  {
+    "id": "S-004",
+    "subject": "Password expiration - grace period extension request",
+    "body": "My domain password expires Friday and I'm mid-travel through Thursday with no reliable way to reach the office network or the self-service portal on the road. Can IT extend the grace period, or is there an offline reset method for travelers? I'd rather not walk into a locked-out state on a client site.",
+    "requester": "Grace Okafor",
+    "vip": false,
+    "category_hint": "access-credentials",
+    "style": "clean/normal",
+    "detail": "complete"
+  },
+  {
+    "id": "S-005",
+    "subject": "Password vault - 'contact your administrator' error",
+    "body": "The password vault won't open the shared team section. It just says 'contact your administrator' when I try to view the marketing credentials. I need the SharePoint login by end of day for a campaign launch. Did my group membership change or is the vault broken?",
+    "requester": "Tom Herrera",
+    "vip": false,
+    "category_hint": "access-credentials",
+    "style": "clean/normal",
+    "detail": "partial"
+  },
+  {
+    "id": "S-006",
+    "subject": "New hire provisioning - data analyst starting Jan 5",
+    "body": "I have a new data analyst starting Monday Jan 5 and need the standard provisioning before day one: AD account, email + license, MFA enrollment session, VPN access, and a seat in the analytics group. Who's the point of contact and what lead time do you need for the account build? Laptop is already imaged.",
+    "requester": "Hannah Ostrow",
+    "vip": false,
+    "category_hint": "access-credentials",
+    "style": "clean/normal",
+    "detail": "complete"
+  },
+  {
+    "id": "S-007",
+    "subject": "Returning from leave - account disabled while out",
+    "body": "I'm back from 6 months of medical leave and my account was disabled while I was out. I got a bounce when I tried to email the team. What's the reactivation process and do I need manager approval or a ticket from HR first?",
+    "requester": "Lena Fischer",
+    "vip": false,
+    "category_hint": "access-credentials",
+    "style": "clean/normal",
+    "detail": "partial"
+  },
+  {
+    "id": "S-008",
+    "subject": "MFA codes not arriving anymore",
+    "body": "Not getting my MFA push notifications anymore. The app just sits there spinning. I restarted the phone, toggled wifi, reinstalled the app - same. And now the badge system at the office asks for the same login and I can't get in that way either?? Are those even connected or am I missing something. Desperate at this point.",
+    "requester": "Omar Haddad",
+    "vip": false,
+    "category_hint": "access-credentials",
+    "style": "messy/panicky",
+    "detail": "partial"
+  },
+  {
+    "id": "S-009",
+    "subject": "Travel password reset - need webmail access by tomorrow",
+    "body": "I'm traveling for the next week without my company laptop and my password expires tomorrow. I need webmail and the CRM portal access to keep a client deliverable on track. Can we do a verified remote reset (call or video ID check) rather than waiting for me to be back in the office?",
+    "requester": "Amy Chen",
+    "vip": false,
+    "category_hint": "access-credentials",
+    "style": "clean/normal",
+    "detail": "complete"
+  },
+  {
+    "id": "S-010",
+    "subject": "Service account password rotation - process question",
+    "body": "Our build service account (svc_build01) is approaching its password expiry next quarter. What's the process for rotating service account passwords without breaking nightly builds and scheduled tasks? I want to do this right instead of discovering the breakage at 2am.",
+    "requester": "Nate Olsson",
+    "vip": false,
+    "category_hint": "access-credentials",
+    "style": "clean/normal",
+    "detail": "complete"
+  },
+  {
+    "id": "S-011",
+    "subject": "Duplicate accounts after name change in HR system",
+    "body": "My legal name changed last month and HR updated the system, but now it looks like I have two accounts - old 'rpatel' and new 'raj.patel@'. Which one is canonical? I need the email history and OneDrive files from the old one merged into the new one, not lost. What's the procedure?",
+    "requester": "Raj Patel",
+    "vip": false,
+    "category_hint": "access-credentials",
+    "style": "clean/normal",
+    "detail": "partial"
+  },
+  {
+    "id": "S-012",
+    "subject": "Windows Hello PIN broken after update - 'PIN is no longer available'",
+    "body": "After the latest Windows update my Windows Hello PIN stopped working - it says 'Your PIN is no longer available' and biometric (face) login fails too. Password login still works but typing a 16-character password a dozen times a day is painful. Is this a known issue with the update? What's the fix - re-enroll Hello, remove and re-add the PIN, or something deeper? I don't want to be locked out entirely while we figure it out.",
+    "requester": "Ruth Adler",
+    "vip": false,
+    "category_hint": "access-credentials",
+    "style": "clean/normal",
+    "detail": "complete"
+  },
+  {
+    "id": "S-013",
+    "subject": "MFA device cleanup - old phone still enrolled?",
+    "body": "I upgraded my phone last month but I'm not sure if the old phone's authenticator was unenrolled when I did the swap, or if it's still sitting there enrolled. Can you check what devices/methods are on my MFA account and clean up any stale ones? Also - is having a dead phone still enrolled actually a security risk, or is that security theater? I'd like to know so I stop worrying about it.",
+    "requester": "Alice Brennan",
+    "vip": false,
+    "category_hint": "access-credentials",
+    "style": "clean/normal",
+    "detail": "partial"
+  },
+  {
+    "id": "S-014",
+    "subject": "Laptop won't turn on at all this morning",
+    "body": "Laptop is dead this morning. Press the power button, nothing - no lights, no fan, nothing. Held power for 30 seconds, tried a different outlet, tried without the dock. I have back-to-back meetings all day and this is the only machine I have. Is this a battery thing or is it dead? Can I get a loaner while it's looked at?",
+    "requester": "Chris Delgado",
+    "vip": false,
+    "category_hint": "hardware",
+    "style": "messy/worried",
+    "detail": "partial"
+  },
+  {
+    "id": "S-015",
+    "subject": "Battery stuck - 'plugged in, not charging' for a week",
+    "body": "The battery indicator has said 'plugged in, not charging' for about a week and never goes past 62%. The charger brick light is solid and the same cable works on another laptop. Battery report says wear level is high. Is it time for a replacement, or is the charging circuit on the board done?",
+    "requester": "Sofia Marino",
+    "vip": false,
+    "category_hint": "hardware",
+    "style": "clean/normal",
+    "detail": "complete"
+  },
+  {
+    "id": "S-016",
+    "subject": "Keys R, T, Y barely registering",
+    "body": "The R, T, and Y keys have gotten to where I have to press really hard for them to register. Started about a week ago and it's spreading to G and H. It's the built-in laptop keyboard. Is this a driver thing or is the keyboard physically done? I type about 8 hours a day so this is killing me.",
+    "requester": "Jonah Berg",
+    "vip": false,
+    "category_hint": "hardware",
+    "style": "clean/normal",
+    "detail": "partial"
+  },
+  {
+    "id": "S-017",
+    "subject": "Screen flickering like a strobe",
+    "body": "My screen has been flickering all week. Like strobe-light flickering, sometimes goes completely black for a second. Seems to happen when I tilt the lid? Or when it's on battery? I can't tell if there's a pattern. It's rough on the eyes and I keep losing work when it blacks out. The last laptop I had did this before the panel died, so I'm nervous.",
+    "requester": "Aisha Kamau",
+    "vip": false,
+    "category_hint": "hardware",
+    "style": "messy/uncertain",
+    "detail": "partial"
+  },
+  {
+    "id": "S-018",
+    "subject": "Second monitor not detected after Windows update",
+    "body": "After last week's Windows update, my second monitor (dock, DisplayPort) is not detected at all. The dock's USB and ethernet still work, and the monitor works when plugged directly into the laptop. Windows saw it for a minute during setup and then dropped it. Tried a different DP cable and a different port on the monitor - same. Did the update break the dock display driver?",
+    "requester": "Ben Ostrander",
+    "vip": false,
+    "category_hint": "hardware",
+    "style": "clean/normal",
+    "detail": "complete"
+  },
+  {
+    "id": "S-019",
+    "subject": "Dock powers devices but no display or ethernet",
+    "body": "My dock charges connected devices but neither monitor output nor ethernet works through it. Monitors show 'no signal' and the dock's ethernet link light never comes on - I'm on wifi as a result. It started after I moved desks last month. Could the cable run to the dock be bad? What should I test first?",
+    "requester": "Nina Petrova",
+    "vip": false,
+    "category_hint": "hardware",
+    "style": "clean/normal",
+    "detail": "partial"
+  },
+  {
+    "id": "S-020",
+    "subject": "Laptop overheating and randomly shutting down during calls",
+    "body": "Laptop gets very hot and shuts off mid-call. Fan sounds like a jet engine for 30 seconds before it dies. Happened twice today, once yesterday. Is this malware? Or is the fan done? It's an older model right? Can I get it looked at before it bricks during a client demo?",
+    "requester": "Derek Yuan",
+    "vip": false,
+    "category_hint": "hardware",
+    "style": "messy/worried",
+    "detail": "partial"
+  },
+  {
+    "id": "S-021",
+    "subject": "Wireless mouse cursor jumping - receiver swap didn't help",
+    "body": "My wireless mouse cursor jumps across the screen randomly, about once a minute, which makes spreadsheets miserable. I tried a different USB receiver and a fresh battery, and it jumps on a different desk too. If it's the mouse itself, what's the replacement process? Do I request a specific model or take whatever IT hands me?",
+    "requester": "Hana Kobayashi",
+    "vip": false,
+    "category_hint": "hardware",
+    "style": "clean/normal",
+    "detail": "complete"
+  },
+  {
+    "id": "S-022",
+    "subject": "3rd floor printer jamming + half-blank pages",
+    "body": "The 3rd floor printer keeps jamming - display says tray 2 jam but I've pulled everything out and nothing is visible. Pages come out half blank on the left side. Toner indicator said 'low' but we replaced the toner cartridge last month?? Is it the drum or the fuser? People are walking to the 2nd floor to print because of this machine.",
+    "requester": "Francisco Reyes",
+    "vip": false,
+    "category_hint": "hardware",
+    "style": "messy/frustrated",
+    "detail": "partial"
+  },
+  {
+    "id": "S-023",
+    "subject": "Laptop hinge plastic cracking near left hinge",
+    "body": "The plastic casing near the left hinge of my work laptop is splitting - visible crack about 2 inches long and a small piece already broke off. It still opens and closes normally and the screen looks fine, but I'm worried the hinge will shear the display cable if it gets worse. I travel next week and can't risk it dying on the road. Should I be moved to another unit now, or is it safe to keep using with care?",
+    "requester": "Eve Lindqvist",
+    "vip": true,
+    "category_hint": "hardware",
+    "style": "clean/normal",
+    "detail": "complete"
+  },
+  {
+    "id": "S-024",
+    "subject": "Headset mic not picked up by Teams - works for music on phone",
+    "body": "My headset microphone isn't picked up by Teams - but the same headset plays music fine from my phone and the mic works in the phone's voice recorder. Tried a different USB port on the laptop, tried rebooting. Is it the headset, the USB port, or a Teams privacy/mic setting? Half my day is calls so I need this sorted. What's the quick test to isolate which one it is?",
+    "requester": "Peter Lindholm",
+    "vip": false,
+    "category_hint": "hardware",
+    "style": "clean/normal",
+    "detail": "partial"
+  },
+  {
+    "id": "S-025",
+    "subject": "Loaner laptop for covering a colleague's leave - checkout process?",
+    "body": "I'm covering for a colleague on leave for 3 weeks and need a loaner laptop for the stretch. How does the loaner pool checkout work - is there a form or approval, what's the charger/peripheral situation, and can I keep my dock and monitors attached to it? I want to set it up properly before Monday.",
+    "requester": "Wanda Snyder",
+    "vip": false,
+    "category_hint": "hardware",
+    "style": "clean/normal",
+    "detail": "complete"
+  },
+  {
+    "id": "S-026",
+    "subject": "Excel crashes every time I open the budget workbook",
+    "body": "Excel keeps crashing when I open the FY27 budget workbook. Says 'Microsoft Excel has stopped working and needs to close.' The file is about 40MB with a ton of array formulas and conditional formatting. Crashes 100% of the time now - opened fine last week. I need it for Friday's board pack. Safe mode? It crashed in safe mode too?? What do I do with a file I can't open without taking the whole app down?",
+    "requester": "Paul Whitaker",
+    "vip": false,
+    "category_hint": "software",
+    "style": "messy/frustrated",
+    "detail": "partial"
+  },
+  {
+    "id": "S-027",
+    "subject": "Teams stuck in 'restart to finish updating' loop",
+    "body": "Teams keeps showing 'restart to finish updating' but after restarting it prompts again. I've been through this loop six times today. Version 1.6.00.23082 if that helps. I've tried clearing cache folders - the %appdata% ones? I'm not sure which folders are safe to clear for the new Teams. What's the supported way to reset the client without admin rights?",
+    "requester": "Keisha Brooks",
+    "vip": false,
+    "category_hint": "software",
+    "style": "clean/normal",
+    "detail": "complete"
+  },
+  {
+    "id": "S-028",
+    "subject": "HR portal session-expired loop",
+    "body": "The HR portal (the timesheet one) keeps saying 'session expired' and kicks me out after about 10 seconds. I log in, it counts down, boom, logged out. Tried Chrome, tried Edge, tried clearing my cache?? How do you even clear cache properly on Edge. Incognito works but I can't live in incognito all day. Payroll deadline is Friday and I can't submit hours. Please.",
+    "requester": "Carmen Ruiz",
+    "vip": false,
+    "category_hint": "software",
+    "style": "messy/panicky",
+    "detail": "partial"
+  },
+  {
+    "id": "S-029",
+    "subject": "'License unavailable' error in Premiere Pro",
+    "body": "Premiere Pro won't open projects anymore - says 'License unavailable, please check your account' right after the splash screen. Worked fine last week. I signed out and back in, reinstalled the whole app, same error. Other Adobe apps open fine. Did the team license lapse or is my account membership broken? Who manages our Adobe contracts?",
+    "requester": "Igor Sokolov",
+    "vip": false,
+    "category_hint": "software",
+    "style": "clean/normal",
+    "detail": "partial"
+  },
+  {
+    "id": "S-030",
+    "subject": "Laptop extremely slow since Monday - 5 minute boots",
+    "body": "My laptop has been really slow since Monday. Takes about 5 minutes to reach a usable desktop, every app lags, and the fan runs constantly even at idle. I've restarted, checked for updates, and task manager shows nothing obviously eating CPU at idle. Is this malware, a bad update, or a failing disk? Also - what's the process for a hardware refresh request if it's just old?",
+    "requester": "Rosa Jimenez",
+    "vip": false,
+    "category_hint": "software",
+    "style": "clean/normal",
+    "detail": "partial"
+  },
+  {
+    "id": "S-031",
+    "subject": "C drive at 99% - 'disk full' warnings daily",
+    "body": "Getting 'disk full' warnings every day and the C drive is at 99%. I barely save anything locally - most work lives in SharePoint/OneDrive. I don't know what's taken 200GB. Can someone clean it remotely or walk me through what's safe to delete? Terrified of deleting something system-critical. Also, is enlarging the drive an option instead of permanent cleanup roulette?",
+    "requester": "Dan Kovac",
+    "vip": false,
+    "category_hint": "software",
+    "style": "clean/normal",
+    "detail": "complete"
+  },
+  {
+    "id": "S-032",
+    "subject": "Blue screened twice this week, different codes each time",
+    "body": "Got a blue screen twice this week. First said CRITICAL_PROCESS_DIED, second I couldn't read fast enough before it rebooted. Both during normal work - not gaming or heavy stuff. It just rebooted itself both times. Are there dump files somewhere I should send you? My manager mentioned 'minidump' but I don't know what that is or where it lives. Should I be worried this is what killed the laptop last month?",
+    "requester": "Terry Wu",
+    "vip": false,
+    "category_hint": "software",
+    "style": "messy/worried",
+    "detail": "partial"
+  },
+  {
+    "id": "S-033",
+    "subject": "Visio licenses for product team - what's the purchase process?",
+    "body": "The product team needs 3 Microsoft Visio seats for process diagramming. Our trial expires Friday and two designers are mid-diagram. What's the software purchase/request process, who approves, and is Visio covered under our existing Office agreement or a separate add-on? Happy to fill out whatever form exists - point me at it.",
+    "requester": "Anna Sorensen",
+    "vip": false,
+    "category_hint": "software",
+    "style": "clean/normal",
+    "detail": "complete"
+  },
+  {
+    "id": "S-034",
+    "subject": "Web app prints with broken formatting, Word prints fine",
+    "body": "Documents print perfectly from Word and Excel but from our internal HR web app the formatting is mangled - margins cut off, fonts substituted, pages out of order. I reinstalled the printer driver, no change. A colleague prints the same app fine from her machine, so I'm assuming it's something on this laptop? Where do I even look for app-specific print settings?",
+    "requester": "Leon Gray",
+    "vip": false,
+    "category_hint": "software",
+    "style": "clean/normal",
+    "detail": "partial"
+  },
+  {
+    "id": "S-035",
+    "subject": "OneDrive sync frozen for 2 days - afraid to unlink",
+    "body": "OneDrive stopped syncing about 2 days ago. Files show frozen blue sync arrows and the activity center says 'processing changes' forever. Pause/resume doesn't help, restart didn't help. Before I do anything drastic: does unlinking and relinking delete anything, or is it safe? I need to know my web files are current and my laptop copy isn't stale. What's the supported recovery sequence?",
+    "requester": "Gabriela Nunes",
+    "vip": false,
+    "category_hint": "software",
+    "style": "clean/normal",
+    "detail": "complete"
+  },
+  {
+    "id": "S-036",
+    "subject": "VPN connection timing out since this morning",
+    "body": "Can't connect to the VPN from my laptop since this morning - the client hangs on 'connecting' then says 'connection timed out.' It worked yesterday. I have a client call at 2pm that I need to join remotely and I'm worried this won't be fixed in time. Do you need my machine name or error logs, or is there a server-side check you can run first?",
+    "requester": "Robert Ainsley",
+    "vip": false,
+    "category_hint": "network",
+    "style": "clean/normal",
+    "detail": "partial"
+  },
+  {
+    "id": "S-037",
+    "subject": "Wi-Fi dropping every few minutes in the east wing",
+    "body": "Wi-Fi in the east wing drops every few minutes - phone shows full bars but everything times out, laptop calls cut mid-sentence. The west side seems fine? Maybe it started after the maintenance crew was on the 4th floor last week? Or is it just my machine? My partner's laptop does it too on the same wing, so probably not just me.",
+    "requester": "Mei Ling",
+    "vip": false,
+    "category_hint": "network",
+    "style": "messy/uncertain",
+    "detail": "partial"
+  },
+  {
+    "id": "S-038",
+    "subject": "Remote Desktop 'credentials rejected' but normal login works",
+    "body": "Working from home today and Remote Desktop to my office PC keeps failing with 'your credentials did not work' - but the same username/password logs into email, the portal, and the VPN fine. Did something change with the remote access policy or NLA settings? I need the office machine for a licensed app that isn't cloud-hosted. Is there a supported way to fix RDP without someone physically at the machine?",
+    "requester": "Carlos Mendez",
+    "vip": false,
+    "category_hint": "network",
+    "style": "clean/normal",
+    "detail": "complete"
+  },
+  {
+    "id": "S-039",
+    "subject": "Conference room B drops calls when screen sharing starts",
+    "body": "Every time we start screen sharing in Conference Room B during the weekly customer sync, the call drops for everyone in the room. The room PC joins fine and audio works - it's specifically when video/share starts. Other rooms are fine. Is it bandwidth, the room's network drop, or the room PC's graphics/driver? We have another customer sync Thursday and I'd like it not to explode again.",
+    "requester": "Priyanka Nair",
+    "vip": false,
+    "category_hint": "network",
+    "style": "clean/normal",
+    "detail": "partial"
+  },
+  {
+    "id": "S-040",
+    "subject": "Site-wide slowdown around 10am yesterday - was there an outage?",
+    "body": "Around 10am yesterday the whole office internet crawled - Teams calls dropped, SharePoint slow, web portal timing out. Recovered by noon on its own. Everyone on every floor was hit, not just us. Was there a provider outage or a firewall blip? Asking because I got two client emails about slowness that morning and I want to know what to tell them if it recurs.",
+    "requester": "David Choi",
+    "vip": false,
+    "category_hint": "network",
+    "style": "clean/normal",
+    "detail": "complete"
+  },
+  {
+    "id": "S-041",
+    "subject": "Guest wifi registration page down - vendor visit Thursday",
+    "body": "We have a vendor on site Thursday (6 people, half day) and the guest wifi signup page says 'registration temporarily unavailable.' Do they wait for it to come back, or is there a voucher/credential process IT can issue for timed visitors? Last time we handed out the lobby code and it felt unprofessional. What's the current supported guest access flow?",
+    "requester": "Lisa Tran",
+    "vip": false,
+    "category_hint": "network",
+    "style": "clean/normal",
+    "detail": "complete"
+  },
+  {
+    "id": "S-042",
+    "subject": "Can VPN and personal hotspot run at the same time?",
+    "body": "Construction has the office wifi down all week and ethernet jacks are being replaced. I want to tether through my personal hotspot for internet and run the VPN for internal systems at the same time - is that allowed/supported, or does the VPN block it? Also, is there an ETA on the office wifi restoration? Half my team is asking the same question.",
+    "requester": "Sam Otieno",
+    "vip": false,
+    "category_hint": "network",
+    "style": "clean/normal",
+    "detail": "partial"
+  },
+  {
+    "id": "S-043",
+    "subject": "Mapped X: drive red X - 'network path not found'",
+    "body": "My mapped X: drive (\\\\fileserver01\\finance) shows a red X and says 'network path not found' when I open it. Colleagues on my floor access it fine, and I could access it yesterday. Reboot didn't help, re-mapping gives the same error. Is my machine blocked, is the share down just for me, or did the map point at an old server name? Who owns that file server?",
+    "requester": "Anita Roy",
+    "vip": false,
+    "category_hint": "network",
+    "style": "clean/normal",
+    "detail": "partial"
+  },
+  {
+    "id": "S-044",
+    "subject": "Ethernet port dead - link light off, wifi fine",
+    "body": "My ethernet port stopped working - link light on the port is completely off and Windows says 'network cable unplugged' when I plug in. Wifi works fine. I tried a different cable (same cable works on a colleague's machine). Is the wall jack dead, the patch panel, or my machine's port? I need wired for large file transfers this week.",
+    "requester": "Victor Nguyen",
+    "vip": false,
+    "category_hint": "network",
+    "style": "clean/normal",
+    "detail": "complete"
+  },
+  {
+    "id": "S-045",
+    "subject": "2nd floor network printer offline for everyone",
+    "body": "The 2nd floor network printer is offline for everyone - jobs queue and then vanish with no error. The printer's own panel shows it connected to the network?? But pinging its IP from my machine times out. I'm confused how it's even connected - wifi or ethernet? It's an older machine so I don't know if someone set it up wirelessly. Can someone check whether it's actually on the network or whether the print spooler on the server is hung?",
+    "requester": "Rita Connolly",
+    "vip": false,
+    "category_hint": "network",
+    "style": "messy/confused",
+    "detail": "partial"
+  },
+  {
+    "id": "S-046",
+    "subject": "Audio cuts out for everyone when I join the Monday all-hands",
+    "body": "Every Monday when I join the big all-hands call, my audio drops and people tell me I've frozen or cut out - 3 or 4 times per call. My wifi shows full bars the whole time. Is it my laptop's wifi card, my headset, Teams settings, or something in the network path from my floor throttling calls? I've started putting 'please have backup audio' in my invites which is humiliating. Help.",
+    "requester": "Martha Higgins",
+    "vip": false,
+    "category_hint": "network",
+    "style": "messy/embarrassed",
+    "detail": "partial"
+  },
+  {
+    "id": "S-047",
+    "subject": "Outlook stuck 'Disconnected - trying to reconnect'",
+    "body": "Outlook desktop says 'Disconnected. Trying to reconnect...' in the status bar and never recovers. Send/receive is stuck and new mail doesn't arrive. Webmail works fine so I assume it's the desktop client? I've restarted Outlook, restarted the laptop, tried the 'repair' option?? How do you even do that in current Outlook. My OST is 30GB+ which feels wrong. Profile rebuild or safer fix first? I can't afford to lose mail.",
+    "requester": "Hassan Ali",
+    "vip": false,
+    "category_hint": "email-calendar",
+    "style": "messy/worried",
+    "detail": "partial"
+  },
+  {
+    "id": "S-048",
+    "subject": "External mail bounces - '550 5.7.1 Unable to relay'",
+    "body": "I can send mail internally fine but anything external bounces with '550 5.7.1 Unable to relay.' Started yesterday afternoon - day before it was fine. I haven't changed anything on my end. Did mail routing or relay rules change? I have a vendor thread going out at noon today and I don't want it bouncing to their whole team.",
+    "requester": "Julia Stern",
+    "vip": false,
+    "category_hint": "email-calendar",
+    "style": "clean/normal",
+    "detail": "partial"
+  },
+  {
+    "id": "S-049",
+    "subject": "Delegate calendar access to my assistant - correct method?",
+    "body": "My assistant needs edit access to my calendar for scheduling, but every time she tries to open my calendar she gets 'You do not have permission to open this folder.' She's been sharing it her own way which I think isn't the supported method. What's the correct way to delegate calendar access (and send-as on my behalf meanwhile) so it works in both Outlook desktop and OWA? I live in back-to-back meetings so a pointer to the right process is enough.",
+    "requester": "Margaret Liu",
+    "vip": true,
+    "category_hint": "email-calendar",
+    "style": "clean/normal",
+    "detail": "complete"
+  },
+  {
+    "id": "S-050",
+    "subject": "'Mailbox full' bounces but inbox doesn't look full",
+    "body": "Getting 'your mailbox is over its storage limit' and people I mail are getting non-delivery reports saying the same. My inbox doesn't look that full to me - maybe a few thousand old items? Is the archive over the limit too? Can someone check my actual mailbox size and tell me what's safe to delete or move? I don't want to lose old correspondence but I also can't have mail bouncing to clients.",
+    "requester": "Kevin Barnes",
+    "vip": false,
+    "category_hint": "email-calendar",
+    "style": "clean/normal",
+    "detail": "partial"
+  },
+  {
+    "id": "S-051",
+    "subject": "Added to support@ group but mailbox doesn't appear in Outlook",
+    "body": "IT added me to the support@ shared mailbox group about a week ago but the mailbox still doesn't show in my Outlook, desktop or web. A colleague in the same group sees it fine. Do I need to wait for some sync, or is my mailbox missing the permission? Is there a way to check my own effective permissions, or does that require an admin?",
+    "requester": "Bianca Rossi",
+    "vip": false,
+    "category_hint": "email-calendar",
+    "style": "clean/normal",
+    "detail": "complete"
+  },
+  {
+    "id": "S-052",
+    "subject": "Email signature logo stretched and distorted",
+    "body": "My email signature logo is stretched/squished in Outlook but looks fine in webmail. Marketing updated the logo file last month and everyone's signatures look weird? Or maybe just mine. I send like 200 emails a week and it looks unprofessional and people are (politely) asking. Where does the signature actually live - is it a template IT controls or something I can fix myself? And can we get the correct aspect-ratio file from marketing while we're at it?",
+    "requester": "Tyler James",
+    "vip": false,
+    "category_hint": "email-calendar",
+    "style": "messy/uncertain",
+    "detail": "partial"
+  },
+  {
+    "id": "S-053",
+    "subject": "Accepting invites seems to send cancellations/updates to everyone",
+    "body": "When I accept a meeting invite it looks like it immediately sends something to all attendees - people have replied 'thanks for the cancel??' or 'is this rescheduled?' after I just clicked Accept. Three meetings today. Is my calendar/client broken, or is it the organizer's settings making my accept act like a reschedule? I don't want to keep confusing clients. How do I check what my accept is actually sending?",
+    "requester": "Nadia Vukovic",
+    "vip": false,
+    "category_hint": "email-calendar",
+    "style": "clean/normal",
+    "detail": "partial"
+  },
+  {
+    "id": "S-054",
+    "subject": "Travel next week - supported way to cover my inbox",
+    "body": "I'm traveling next week (Mon-Wed) and I want my inbox covered. What's the supported setup: automatic replies with a colleague as contact, a rule to forward to my colleague while keeping a copy, or full delegation while I'm away? I want to keep a copy of everything for when I'm back, and I don't want anything silently lost in a forwarding loop. What do you recommend and who sets it up - me or IT?",
+    "requester": "George Dax",
+    "vip": true,
+    "category_hint": "email-calendar",
+    "style": "clean/normal",
+    "detail": "complete"
+  },
+  {
+    "id": "S-055",
+    "subject": "Client emails landing in junk - allowlist process?",
+    "body": "Important emails from one client domain keep going to my junk folder. I mark them 'not junk' and train it, but new ones from the same domain still land there days later. Is there a domain allowlist request process, or is the filtering policy something only IT can adjust? I'd rather not live in the junk folder checking it twice a day hoping.",
+    "requester": "Selma Walker",
+    "vip": false,
+    "category_hint": "email-calendar",
+    "style": "clean/normal",
+    "detail": "partial"
+  },
+  {
+    "id": "S-056",
+    "subject": "Calendar out of sync between phone and desktop - double-booked",
+    "body": "My phone calendar and desktop calendar are showing different weeks - phone still shows last week's meetings as tentative and desktop has the current ones, and I got double-booked twice this week because of the mismatch. Is calendar sync between devices supposed to be real-time? Is there a supported way to force a resync without wiping either side? I travel a lot and live off my phone calendar.",
+    "requester": "Ivan Sidorov",
+    "vip": false,
+    "category_hint": "email-calendar",
+    "style": "clean/normal",
+    "detail": "partial"
+  },
+  {
+    "id": "S-057",
+    "subject": "Phishing email - 'Microsoft 365 password expiring' with verify link",
+    "body": "I think I received a phishing email. It pretended to be Microsoft 365 and said my password would expire in 24 hours with a 'Verify Now' button. I didn't click it, but it looked very real and came from a display name similar to our IT helpdesk. Questions: should I change my password preemptively? Should I report the email itself (and how - forward somewhere, report button?)? And are other people getting these? I'd rather over-report than be the guy who didn't.",
+    "requester": "Adam Forsberg",
+    "vip": false,
+    "category_hint": "security",
+    "style": "clean/normal",
+    "detail": "complete"
+  },
+  {
+    "id": "S-058",
+    "subject": "Clicked a fake DocuSign link and entered my password - what do I do NOW",
+    "body": "I clicked a link in an email that looked like a DocuSign invite but the URL was weird - some random domain, not docusign. It took me to a login page that looked almost right and I typed my password before I noticed something off. I closed the tab immediately. What do I do right now? Change my password? Is my account compromised? Do I need to tell my manager? I'm panicking a little. Please tell me the steps in order.",
+    "requester": "Mia Novak",
+    "vip": false,
+    "category_hint": "security",
+    "style": "messy/panicky",
+    "detail": "partial"
+  },
+  {
+    "id": "S-059",
+    "subject": "Sign-in alert from a device in another country - and a suspicious 'review' email",
+    "body": "I got an email saying there was a sign-in to my account from a new device in a country I've never been to. The email had a 'Review activity' button - which already makes me suspect the email itself. I didn't click it. Should I be checking my actual sign-in activity somewhere else (portal? security defaults?), and if there really was a foreign sign-in, what's the incident process? How fast does IT need to know about this?",
+    "requester": "Pavel Korda",
+    "vip": false,
+    "category_hint": "security",
+    "style": "clean/normal",
+    "detail": "partial"
+  },
+  {
+    "id": "S-060",
+    "subject": "Lost work phone - remote wipe and data protection steps",
+    "body": "I lost my work phone between the office and the gym on Tuesday. It has my email, the authenticator app, and probably cached files. I've called it twice and it goes to voicemail - no one answers. It's been about 2 days now. What are the exact next steps: remote wipe (who triggers it, how long), MFA reset so whoever has it can't approve sign-ins, SIM blocking? I want to protect company data first and I'm happy to file a police report if that's part of the process. What do you need from me?",
+    "requester": "Ingrid Solberg",
+    "vip": false,
+    "category_hint": "security",
+    "style": "clean/normal",
+    "detail": "complete"
+  },
+  {
+    "id": "S-061",
+    "subject": "Plaintext passwords found in a shared team spreadsheet",
+    "body": "A contractor mentioned today that they found what looked like plaintext passwords in a shared spreadsheet on our team's drive. I don't know who put them there or how long they've been there, but this seems serious. Questions: who do I report this to, what happens next, should the file be taken down immediately or preserved for investigation? And how widespread could this be - is there a way to check if those credentials were used elsewhere? I'd rather flag this today than read about it in a breach notification.",
+    "requester": "Felix Wagner",
+    "vip": false,
+    "category_hint": "security",
+    "style": "clean/normal",
+    "detail": "complete"
+  },
+  {
+    "id": "S-062",
+    "subject": "Plugged in a found USB drive for ~10 seconds - was that a mistake?",
+    "body": "I found an unmarked USB drive in the conference room and out of curiosity plugged it into my work laptop - it had one folder called 'payroll' and I pulled it out after like 10 seconds. I didn't open anything?? Was that a mistake? Should I report it? The laptop is still on and I haven't done anything else with it. Do I need to scan it, report it, or just forget it happened? Also, how did a drive called 'payroll' end up in a conference room.",
+    "requester": "Tara Blomqvist",
+    "vip": false,
+    "category_hint": "security",
+    "style": "messy/worried",
+    "detail": "partial"
+  },
+  {
+    "id": "S-063",
+    "subject": "'Security awareness training' email from a misspelled domain - legit or phishing?",
+    "body": "I received a 'security awareness training' email asking me to click through a module within 48 hours, but it came from an external address with our company name misspelled by one letter in the domain. It looks like the real training emails we get. Is this legit vendor training or phishing? I didn't click anything. Should I report the email itself? And separately - if real training is coming, why would it come from an external domain? I'm confused about what normal looks like.",
+    "requester": "Klaus Schmidt",
+    "vip": false,
+    "category_hint": "security",
+    "style": "clean/normal",
+    "detail": "complete"
+  },
+  {
+    "id": "S-064",
+    "subject": "New hire onboarding checklist + laptop build lead time",
+    "body": "I have a new hire (senior support engineer) starting Feb 2 and I want to get onboarding right this time. Checklist questions: what's the lead time for laptop build/imaging, who schedules MFA enrollment and badge access, what software requests need manager approval vs auto-approved, and is there a standard day-one kit (dock, headset, lock)? I'd like to run this through your process instead of improvising like last time.",
+    "requester": "Yolanda Price",
+    "vip": false,
+    "category_hint": "facilities-other",
+    "style": "clean/normal",
+    "detail": "complete"
+  },
+  {
+    "id": "S-065",
+    "subject": "Team moving to floor 4 on the 20th - who handles the move?",
+    "body": "Our team is moving to floor 4 on the 20th. I have 3 monitors, a dock, a desktop tower, and a laptop. Do I pack and move everything myself, or does IT/facilities handle the move? Will there be network jacks and power ready on the 20th, or do we stagger? And does the desktop tower need re-imaging or re-joining the domain after a floor move?",
+    "requester": "Diego Fuentes",
+    "vip": false,
+    "category_hint": "facilities-other",
+    "style": "clean/normal",
+    "detail": "partial"
+  },
+  {
+    "id": "S-066",
+    "subject": "Badge access to server room (B1) for quarterly audit",
+    "body": "I need badge access to the server room (level B1) for the quarterly inventory audit next month - my current badge only gets me to floor 3. What's the approval process (my manager + facilities + IT?), how long does temporary access take to provision, and is there an escort requirement for non-facilities staff? I'd like it sorted before the audit window, not during it.",
+    "requester": "Angela Kirby",
+    "vip": false,
+    "category_hint": "facilities-other",
+    "style": "clean/normal",
+    "detail": "complete"
+  },
+  {
+    "id": "S-067",
+    "subject": "Room 999 video conferencing dead since renovation",
+    "body": "The big conference room (999) hasn't had working video conferencing since the renovation - the built-in camera and mic array produce no audio and the camera isn't detected on the room PC anymore. We have 3 customer QBRs scheduled in there next week and I'm dreading each one. Is the equipment IT-owned or facilities/vendor-owned? Who do I request a check from, and is there a loaner kit for rooms like this in the meantime?",
+    "requester": "Brian Dacey",
+    "vip": false,
+    "category_hint": "facilities-other",
+    "style": "clean/normal",
+    "detail": "partial"
+  },
+  {
+    "id": "S-068",
+    "subject": "After-hours IT coverage for Saturday deployment war room",
+    "body": "We have a critical system deployment Saturday morning starting 5am ET and need IT on-call coverage present (or reachable within 15 minutes) for the war room. Is there an after-hours support contact or on-call rotation I can request directly? Last quarter we called the main line and waited 40 minutes for first response during a rollback window. What's the process for scheduling after-hours coverage for a planned event?",
+    "requester": "Wendell Pryor",
+    "vip": false,
+    "category_hint": "facilities-other",
+    "style": "clean/normal",
+    "detail": "complete"
+  },
+  {
+    "id": "S-069",
+    "subject": "WFH adapter/dongle request - what's the standard process?",
+    "body": "My work-from-home setup needs HDMI + ethernet + USB-A simultaneously and my current dock only gives me 2 of the 3 at once. Is there a standard peripherals/adapter request process, or does IT issue a specific universal dock model? I'd rather order the supported thing than buy a random adapter that voids something. Is there a list of approved models?",
+    "requester": "Yuki Tanaka",
+    "vip": false,
+    "category_hint": "facilities-other",
+    "style": "clean/normal",
+    "detail": "partial"
+  },
+  {
+    "id": "S-070",
+    "subject": "Break room TV 'no signal' - how did this ticket reach IT?",
+    "body": "The break room TV has been showing a blue 'no signal' screen for 3 days and someone filed it through the IT portal?? I'm not complaining - I actually appreciate that it got here - but I think the real issue is the cable behind it got kicked out during the couch move. Someone should check it anyway since it's technically a tech problem now. Also, free coffee in the 4th floor kitchen as reward for whoever fixes it.",
+    "requester": "Gary Finland",
+    "vip": false,
+    "category_hint": "facilities-other",
+    "style": "messy/joking",
+    "detail": "partial"
+  },
+  {
+    "id": "S-071",
+    "subject": "Second monitor for WFH days - is there a budget process?",
+    "body": "For my two work-from-home days a week I'd like a second monitor for my home desk. Is there a budget/approval process for home office equipment, or does IT just issue from stock? I'm happy to use whatever standard model is supported rather than specifying a brand. What's the normal path for this?",
+    "requester": "Deja Wright",
+    "vip": false,
+    "category_hint": "facilities-other",
+    "style": "clean/normal",
+    "detail": "partial"
+  }
+]

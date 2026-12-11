@@ -1,0 +1,30 @@
+{
+  "generic": {
+    "subject": ["subject", "title", "summary", "short description", "ticket title"],
+    "body": ["body", "description", "details", "issue", "full description"],
+    "requester": ["requester", "requester name", "from", "user", "submitted by", "opened by", "contact", "created by", "reporter", "submitter"],
+    "created_at": ["created at", "created", "created date", "date", "open date", "opened", "opened at", "submit date"],
+    "requester_vip": ["vip", "is vip", "vip flag"]
+  },
+  "snow": {
+    "subject": ["short description", "subject", "title"],
+    "body": ["description", "details", "body", "issue"],
+    "requester": ["caller id", "opened by", "requester", "contact", "created by"],
+    "created_at": ["opened at", "created at", "created", "sys created on", "date"],
+    "requester_vip": ["vip", "is vip"]
+  },
+  "jira": {
+    "subject": ["summary", "title", "subject"],
+    "body": ["description", "details", "body"],
+    "requester": ["reporter", "submitted by", "requester", "created by", "assignee"],
+    "created_at": ["created", "created date", "open date", "date"],
+    "requester_vip": ["vip", "is vip"]
+  },
+  "zendesk": {
+    "subject": ["subject", "ticket title", "title"],
+    "body": ["description", "body", "details"],
+    "requester": ["requester", "requester name", "submitter", "via"],
+    "created_at": ["created at", "created", "date"],
+    "requester_vip": ["vip", "is vip"]
+  }
+}
