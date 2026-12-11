@@ -16,19 +16,36 @@ decision log: [PLAN.md](PLAN.md).
     python triage.py add --subject "..." --body "..." --requester "..."
     python triage.py import myexport.csv --map jira --dry-run
 
+    # triage engine + recommendations (needs the local LLM engine up)
+    python triage.py engine-check
+    python triage.py run T-0042            # one ticket
+    python triage.py run --batch --limit 20
+    python triage.py queue                 # priority-sorted queue
+    python triage.py kb sync               # kb/*.md -> DB
+    python triage.py kb search "vpn timeout error 800" --category network
+    python triage.py recommend T-0042      # grounded, KB-cited fix
+    python triage.py recommend --batch --limit 10
+
+    # dashboard (read-only; stops when the browser tab closes)
+    python triage.py serve --open          # http://127.0.0.1:8766
+
 Database path: `data/tickets.db` (override with `--db` or env
 `TICKET_TRIAGE_DB`). Generated state lives in `data/` and is git-ignored.
 
 ## Layout
 
-    triage.py        CLI entry point (argparse subcommands)
-    lib/             db schema, generator, importer, views
+    triage.py        CLI entry point (argparse subcommands; `serve` = dashboard)
+    lib/             db schema, generator, importer, views, llm client,
+                     triage + recommend engines, kb store, dashboard server
+    web/             index.html — single-file gilded dashboard UI
+    kb/              knowledge-base runbooks (markdown, source of truth;
+                     `triage.py kb sync` loads them into the DB)
     corpus/          authored synthetic seed tickets (source data, committed)
-    config/          column maps for helpdesk CSV/JSON exports (editable JSON)
+    config/          llm.json, triage_rules.json, column maps (editable JSON)
     data/            generated: tickets.db, exports/ (git-ignored)
     tests/           stdlib unittest suite — no LLM, no network
     PLAN.md          the project plan, phases, and decision log
 
 ## Tests
 
-    python tests/test_phase1.py
+    python tests/test_phase1.py    # + test_phase2.py, test_phase3.py, test_phase4.py

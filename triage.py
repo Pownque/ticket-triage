@@ -20,6 +20,7 @@ if HERE not in sys.path:
     sys.path.insert(0, HERE)
 
 from lib import db, generator, importer, views  # noqa: E402
+from lib import dashboard  # noqa: E402
 from lib import kb as kb_store  # noqa: E402
 from lib import llm as llm_client, recommend as reco_engine  # noqa: E402
 from lib import triage as triage_engine  # noqa: E402
@@ -347,6 +348,14 @@ def cmd_recommend(args):
     conn.close()
 
 
+def cmd_serve(args):
+    conn, path = open_db(args)
+    conn.close()
+    dashboard.serve(host=args.host, port=args.port,
+                    tab_timeout=args.tab_timeout, db_path=path,
+                    open_browser=args.open)
+
+
 def build_parser():
     p = argparse.ArgumentParser(
         prog="triage.py",
@@ -426,6 +435,19 @@ def build_parser():
     s.add_argument("--limit", type=int, default=10, help="batch size (default 10)")
     s.add_argument("--force", action="store_true", help="re-recommend even if cached")
     s.set_defaults(fn=cmd_recommend)
+
+    s = sub.add_parser("serve",
+                       help="dashboard web UI (read-only; stops when the tab closes)")
+    s.add_argument("--port", type=int, default=dashboard.DEFAULT_PORT,
+                   help=f"port (default {dashboard.DEFAULT_PORT})")
+    s.add_argument("--host", default="127.0.0.1")
+    s.add_argument("--open", action="store_true",
+                   help="open the browser on start; if a server is already "
+                        "running on the port, just re-open the browser")
+    s.add_argument("--tab-timeout", type=int, default=90,
+                   help="backstop: stop after N seconds without a tab heartbeat "
+                        "(0 disables; default 90)")
+    s.set_defaults(fn=cmd_serve)
     return p
 
 

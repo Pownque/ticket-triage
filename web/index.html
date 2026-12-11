@@ -1,0 +1,429 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ticket-triage</title>
+<style>
+  :root {
+    --bg: #1a1a1d; --s1: #232326; --s2: #2b2b2f; --border: #3a3a3f;
+    --text: #e8e6e1; --muted: #9a978f; --gold: #d4af37; --gold-dim: #a8892c;
+    --danger: #c0564f;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: var(--bg); color: var(--text);
+    font-family: "Cascadia Code", Consolas, "Courier New", monospace;
+    font-size: 14px; line-height: 1.5;
+  }
+  a { color: var(--gold); text-decoration: none; }
+  a:hover { color: var(--text); }
+  header {
+    display: flex; align-items: baseline; gap: 24px; flex-wrap: wrap;
+    padding: 14px 22px 10px; border-bottom: 1px solid var(--border);
+    background: var(--s1);
+  }
+  .brand { font-size: 17px; font-weight: 700; letter-spacing: .5px; }
+  .brand .gold { color: var(--gold); }
+  .brand .tag { color: var(--muted); font-weight: 400; font-size: 12px; margin-left: 8px; }
+  nav { display: flex; gap: 14px; }
+  nav a { color: var(--muted); padding: 2px 8px; border-radius: 4px; }
+  nav a.active { color: var(--gold); border: 1px solid var(--border); background: var(--s2); }
+  nav a:hover { color: var(--text); }
+  .stats { display: flex; gap: 8px; flex-wrap: wrap; margin-left: auto; }
+  .stat {
+    background: var(--s2); border: 1px solid var(--border); border-radius: 4px;
+    padding: 2px 9px; font-size: 12px; color: var(--muted); white-space: nowrap;
+  }
+  .stat b { color: var(--text); font-weight: 600; }
+  .stat.gold b { color: var(--gold); }
+  main { padding: 18px 22px 60px; max-width: 1280px; margin: 0 auto; }
+  .banner {
+    position: fixed; bottom: 14px; left: 50%; transform: translateX(-50%);
+    background: var(--danger); color: #fff; padding: 6px 16px; border-radius: 4px;
+    font-size: 13px; z-index: 50;
+  }
+  .hidden { display: none !important; }
+  h2 { font-size: 17px; margin: 4px 0 10px; }
+  h3 { font-size: 14px; color: var(--gold); margin: 14px 0 6px; }
+  h4 { font-size: 13px; color: var(--text); margin: 12px 0 4px; }
+  .muted { color: var(--muted); }
+  .toolbar { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; align-items: center; }
+  input, select, button {
+    font-family: inherit; font-size: 13px; color: var(--text);
+    background: var(--s2); border: 1px solid var(--border); border-radius: 4px;
+    padding: 5px 9px; outline: none;
+  }
+  input:focus, select:focus { border-color: var(--gold-dim); }
+  input[type="text"] { min-width: 260px; }
+  button { cursor: pointer; }
+  button:hover { border-color: var(--gold-dim); color: var(--gold); }
+  table { width: 100%; border-collapse: collapse; }
+  th {
+    text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: .8px;
+    color: var(--muted); background: var(--s1); border-bottom: 1px solid var(--border);
+    padding: 7px 10px; position: sticky; top: 0;
+  }
+  td { padding: 7px 10px; border-bottom: 1px solid var(--s2); vertical-align: top; }
+  tr.row { cursor: pointer; }
+  tr.row:hover td { background: var(--s2); }
+  td.subject { max-width: 480px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .chip {
+    display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: 12px;
+    border: 1px solid var(--border); color: var(--muted); white-space: nowrap;
+  }
+  .chip.p1 { background: rgba(192,86,79,.18); border-color: var(--danger); color: #e0857d; }
+  .chip.p2 { background: rgba(212,175,55,.14); border-color: var(--gold-dim); color: var(--gold); }
+  .chip.p3, .chip.p4 { background: var(--s2); }
+  .chip.vip { border-color: var(--gold); color: var(--gold); }
+  .chip.flag { border-color: var(--border); color: var(--muted); margin: 0 6px 6px 0; }
+  .chip.cat { border-color: var(--gold-dim); color: var(--muted); }
+  .tid { color: var(--gold); }
+  .card {
+    background: var(--s1); border: 1px solid var(--border); border-radius: 6px;
+    padding: 14px 16px; margin-bottom: 14px;
+  }
+  .card-label {
+    font-size: 11px; text-transform: uppercase; letter-spacing: 1px;
+    color: var(--muted); margin-bottom: 10px;
+  }
+  .card-label.gold { color: var(--gold); }
+  .body-text { white-space: pre-wrap; background: var(--s2); border-radius: 4px; padding: 10px 12px; }
+  .grid { display: flex; gap: 26px; flex-wrap: wrap; margin-bottom: 10px; }
+  .grid .cell .k { font-size: 11px; text-transform: uppercase; letter-spacing: .8px; color: var(--muted); }
+  .grid .cell .v { font-size: 14px; margin-top: 2px; }
+  .confbar { display: inline-block; width: 90px; height: 6px; background: var(--s2); border-radius: 3px; overflow: hidden; vertical-align: middle; margin-left: 6px; }
+  .confbar i { display: block; height: 100%; background: var(--gold-dim); }
+  .steps p { margin: 6px 0; }
+  .steps ol, .steps ul { margin: 6px 0; padding-left: 22px; }
+  .steps li { margin: 4px 0; }
+  blockquote {
+    margin: 8px 0; padding: 6px 12px; border-left: 3px solid var(--gold-dim);
+    background: var(--s2); color: var(--muted); border-radius: 0 4px 4px 0;
+  }
+  pre { background: var(--s2); border: 1px solid var(--border); border-radius: 4px; padding: 10px 12px; overflow-x: auto; }
+  code { font-family: inherit; background: var(--s2); border-radius: 3px; padding: 0 4px; }
+  pre code { background: none; padding: 0; }
+  hr { border: none; border-top: 1px solid var(--border); margin: 14px 0; }
+  .cite { border-bottom: 1px solid var(--s2); padding: 6px 0; }
+  .cite .head { color: var(--text); }
+  .cite .snip { color: var(--muted); font-size: 13px; margin-top: 2px; }
+  .backlink { display: inline-block; margin-bottom: 12px; font-size: 13px; }
+  .hint { color: var(--muted); font-size: 13px; }
+  .hint code { color: var(--text); }
+  .q-count { color: var(--muted); font-size: 12px; margin: 8px 2px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">ticket<span class="gold">-triage</span><span class="tag">helpdesk breakdown console</span></div>
+  <nav>
+    <a href="#/queue" id="nav-queue">Queue</a>
+    <a href="#/kb" id="nav-kb">Knowledge Base</a>
+  </nav>
+  <div class="stats" id="stats"></div>
+</header>
+<div id="banner" class="banner hidden">server unreachable &mdash; reopen the page</div>
+<main id="view"></main>
+
+<script>
+"use strict";
+const $view = document.getElementById("view");
+const CATEGORIES = ["access-credentials", "email-calendar", "facilities-other",
+                    "hardware", "network", "security", "software"];
+const PRIORITIES = ["P1", "P2", "P3", "P4"];
+
+// queue filter state
+let q = { priority: "", category: "", triaged: "", search: "" };
+let searchTimer = null;
+
+function esc(s) {
+  return String(s == null ? "" : s)
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+async function api(path) {
+  const r = await fetch(path, { cache: "no-store" });
+  if (!r.ok) {
+    let msg = "HTTP " + r.status;
+    try { msg = (await r.json()).error || msg; } catch (e) {}
+    throw new Error(msg);
+  }
+  return r.json();
+}
+
+// --- mini markdown renderer (KB bodies + advice steps) ---
+function md(src) {
+  if (!src) return "";
+  const inline = s => esc(s)
+    .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
+    .replace(/`([^`]+)`/g, "<code>$1</code>")
+    .replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g,
+             '<a href="$2" target="_blank" rel="noopener">$1</a>');
+  const blocks = [];
+  let text = String(src).replace(/```([\s\S]*?)```/g, (m, c) => {
+    blocks.push("<pre><code>" + esc(c.replace(/^[a-zA-Z0-9+#-]+\n/, "")) + "</code></pre>");
+    return "\u0000B" + (blocks.length - 1) + "\u0000";
+  });
+  let html = "", list = null;
+  const closeList = () => { if (list) { html += list === "ol" ? "</ol>" : "</ul>"; list = null; } };
+  for (const raw of text.split(/\r?\n/)) {
+    const line = raw.trimEnd();
+    let m;
+    if (/^\u0000B\d+\u0000$/.test(line.trim())) {
+      closeList(); html += blocks[+line.trim().replace(/\D/g, "")]; continue;
+    }
+    if ((m = line.match(/^(#{1,4})\s+(.*)$/))) {
+      closeList(); const h = Math.min(m[1].length + 1, 6);
+      html += "<h" + h + ">" + inline(m[2]) + "</h" + h + ">"; continue;
+    }
+    if ((m = line.match(/^>\s?(.*)$/))) { closeList(); html += "<blockquote>" + inline(m[1]) + "</blockquote>"; continue; }
+    if ((m = line.match(/^\s*\d+\.\s+(.*)$/))) {
+      if (list !== "ol") { closeList(); html += "<ol>"; list = "ol"; }
+      html += "<li>" + inline(m[1]) + "</li>"; continue;
+    }
+    if ((m = line.match(/^\s*[-*]\s+(.*)$/))) {
+      if (list !== "ul") { closeList(); html += "<ul>"; list = "ul"; }
+      html += "<li>" + inline(m[1]) + "</li>"; continue;
+    }
+    if (!line.trim()) { closeList(); continue; }
+    if (/^---+$/.test(line.trim())) { closeList(); html += "<hr>"; continue; }
+    closeList(); html += "<p>" + inline(line) + "</p>";
+  }
+  closeList();
+  return html;
+}
+
+function chip(p) {
+  if (!p) return '<span class="chip muted">&mdash;</span>';
+  return '<span class="chip ' + esc(p).toLowerCase() + '">' + esc(p) + "</span>";
+}
+function confBar(x) {
+  if (x == null) return '<span class="muted">&mdash;</span>';
+  const pct = Math.round(x * 100);
+  return x.toFixed(2) + '<span class="confbar"><i style="width:' + pct + '%"></i></span>';
+}
+
+// --- header stats ---
+async function loadStats() {
+  try {
+    const s = await api("/api/summary");
+    const p1 = s.by_priority["P1"] || 0;
+    document.getElementById("stats").innerHTML =
+      '<span class="stat"><b>' + s.tickets + "</b> tickets</span>" +
+      '<span class="stat"><b>' + s.triaged + "</b> triaged</span>" +
+      '<span class="stat gold"><b>' + p1 + "</b> P1</span>" +
+      '<span class="stat"><b>' + s.advised + "</b> advised</span>" +
+      (s.avg_triage_confidence != null
+        ? '<span class="stat">triage conf <b>' + s.avg_triage_confidence.toFixed(2) + "</b></span>" : "");
+  } catch (e) { showBanner(true); }
+}
+
+function showBanner(on) {
+  document.getElementById("banner").classList.toggle("hidden", !on);
+}
+
+// --- views ---
+function select(id, options, current, allLabel) {
+  let h = '<select id="' + id + '"><option value="">' + esc(allLabel) + "</option>";
+  for (const o of options) {
+    h += '<option value="' + esc(o) + '"' + (o === current ? " selected" : "") + ">" + esc(o) + "</option>";
+  }
+  return h + "</select>";
+}
+
+async function renderQueue() {
+  const params = new URLSearchParams();
+  if (q.priority) params.set("priority", q.priority);
+  if (q.category) params.set("category", q.category);
+  if (q.triaged) params.set("triaged", q.triaged);
+  if (q.search) params.set("search", q.search);
+  let rows;
+  try { rows = await api("/api/queue?" + params.toString()); }
+  catch (e) { $view.innerHTML = '<div class="card">error: ' + esc(e.message) + "</div>"; return; }
+
+  let h = '<div class="toolbar">'
+    + select("f-pri", PRIORITIES, q.priority, "any priority")
+    + select("f-cat", CATEGORIES, q.category, "any category")
+    + '<select id="f-tri"><option value="">any state</option>'
+    + '<option value="yes"' + (q.triaged === "yes" ? " selected" : "") + ">triaged</option>"
+    + '<option value="no"' + (q.triaged === "no" ? " selected" : "") + ">untriaged</option></select>"
+    + '<input type="text" id="f-search" placeholder="search subject / body / requester…" value="' + esc(q.search) + '">'
+    + "</div>";
+  h += "<table><thead><tr><th>id</th><th>subject</th><th>requester</th><th>pri</th>"
+    + "<th>category</th><th>sla</th><th>conf</th><th>fix</th></tr></thead><tbody>";
+  for (const r of rows) {
+    const vip = r.requester_vip ? ' <span class="chip vip">VIP</span>' : "";
+    let fix;
+    if (r.advice_degraded) fix = '<span class="chip p1">REVIEW</span>';
+    else if (r.has_advice) fix = '<span class="chip p2">&#10003; ' + r.citations + " cited</span>";
+    else fix = '<span class="muted">&mdash;</span>';
+    h += '<tr class="row" data-id="' + esc(r.id) + '">'
+      + '<td class="tid">' + esc(r.id) + "</td>"
+      + '<td class="subject" title="' + esc(r.subject) + '">' + esc(r.subject) + "</td>"
+      + "<td>" + esc(r.requester || "?") + vip + "</td>"
+      + "<td>" + chip(r.priority) + "</td>"
+      + "<td>" + (r.category ? '<span class="chip cat">' + esc(r.category) + "</span>" : '<span class="muted">untriaged</span>') + "</td>"
+      + "<td>" + esc(r.sla_target || "&mdash;") + "</td>"
+      + "<td>" + confBar(r.confidence) + "</td>"
+      + "<td>" + fix + "</td></tr>";
+  }
+  h += "</tbody></table>";
+  h += '<div class="q-count">' + rows.length + " row(s)"
+    + (rows.length >= 200 ? " — limit hit, narrow the filters" : "") + "</div>";
+  $view.innerHTML = h;
+
+  document.getElementById("f-pri").onchange = e => { q.priority = e.target.value; renderQueue(); };
+  document.getElementById("f-cat").onchange = e => { q.category = e.target.value; renderQueue(); };
+  document.getElementById("f-tri").onchange = e => { q.triaged = e.target.value; renderQueue(); };
+  const si = document.getElementById("f-search");
+  si.oninput = () => {
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(() => { q.search = si.value.trim(); renderQueue(); }, 350);
+  };
+  si.onkeydown = e => { if (e.key === "Enter") { q.search = si.value.trim(); renderQueue(); } };
+  for (const tr of $view.querySelectorAll("tr.row")) {
+    tr.onclick = () => { location.hash = "#/ticket/" + tr.dataset.id; };
+  }
+}
+
+async function renderTicket(id) {
+  let d;
+  try { d = await api("/api/ticket/" + encodeURIComponent(id)); }
+  catch (e) { $view.innerHTML = '<div class="card">error: ' + esc(e.message) + '</div><a class="backlink" href="#/queue">&larr; queue</a>'; return; }
+  const t = d.ticket;
+  let h = '<a class="backlink" href="#/queue">&larr; queue</a>';
+  h += "<h2><span class='tid'>" + esc(t.id) + "</span> &mdash; " + esc(t.subject) + "</h2>";
+  h += '<div class="muted" style="margin-bottom:12px">'
+    + esc(t.requester || "?") + (t.requester_vip ? ' <span class="chip vip">VIP</span>' : "")
+    + " &middot; created " + esc(t.created_at || "?") + " &middot; source " + esc(t.source)
+    + " &middot; status " + esc(t.status) + "</div>";
+  h += '<div class="card"><div class="card-label">request</div><div class="body-text">' + esc(t.body) + "</div></div>";
+
+  if (d.triage) {
+    const tr = d.triage;
+    h += '<div class="card"><div class="card-label gold">triage &mdash; ' + esc(tr.prompt_version || "?") + " &middot; " + esc(tr.model || "?") + "</div>";
+    h += '<div class="grid">'
+      + '<div class="cell"><div class="k">priority</div><div class="v">' + chip(tr.priority) + ' <span class="muted">SLA ' + esc(tr.sla_target || "?") + "</span></div></div>"
+      + '<div class="cell"><div class="k">category</div><div class="v">' + esc(tr.category || "?") + (tr.subcategory ? ' <span class="muted">/ ' + esc(tr.subcategory) + "</span>" : "") + "</div></div>"
+      + '<div class="cell"><div class="k">urgency / impact</div><div class="v">' + esc(tr.urgency ?? "?") + " / " + esc(tr.impact ?? "?") + "</div></div>"
+      + '<div class="cell"><div class="k">confidence</div><div class="v">' + confBar(tr.confidence) + "</div></div>"
+      + "</div>";
+    if (tr.rationale) h += "<h3>rationale</h3><p>" + esc(tr.rationale) + "</p>";
+    h += "</div>";
+  } else {
+    h += '<div class="card hint">not triaged yet &mdash; run: <code>python triage.py run ' + esc(t.id) + "</code></div>";
+  }
+
+  if (d.advice) {
+    const a = d.advice;
+    h += '<div class="card"><div class="card-label gold">recommendations &mdash; ' + esc(a.prompt_version || "?") + " &middot; " + esc(a.model || "?") + "</div>";
+    if (d.citations.length) {
+      h += "<h3>matched runbooks</h3>";
+      for (const c of d.citations) {
+        h += '<div class="cite"><div class="head">#' + esc(c.rank) + " <a href='#/kb/" + esc(c.kb_article_id) + "'>" + esc(c.kb_article_id) + "</a> &mdash; "
+          + esc(c.title || "(article missing)") + ' <span class="muted">score ' + esc(c.score != null ? Number(c.score).toFixed(1) : "?") + "</span></div>"
+          + (c.snippet ? '<div class="snip">' + esc(c.snippet) + "</div>" : "") + "</div>";
+      }
+    }
+    if (a.degraded) {
+      h += '<div class="card-label" style="color:var(--danger)">needs human review</div><p>' + esc(a.steps_md) + "</p>";
+      if (a.notes) h += '<p class="muted">notes: ' + esc(a.notes) + "</p>";
+    } else {
+      h += "<h3>resolution steps (grounded in KB)</h3><div class='steps'>" + md(a.steps_md) + "</div>";
+    }
+    if (a.escalation) h += "<h3>escalation</h3><p>" + esc(a.escalation) + "</p>";
+    if (a.needs_info && a.needs_info.length) {
+      h += "<h3>needs info</h3><ul>" + a.needs_info.map(x => "<li>" + esc(x) + "</li>").join("") + "</ul>";
+    }
+    if (a.flags && a.flags.length) {
+      h += "<h3>flags</h3><div>" + a.flags.map(f => '<span class="chip flag">' + esc(f) + "</span>").join("") + "</div>";
+    }
+    h += '<div class="muted" style="margin-top:10px">advice confidence ' + confBar(a.confidence) + "</div>";
+    h += "</div>";
+  } else {
+    h += '<div class="card hint">no recommendations yet &mdash; run: <code>python triage.py recommend ' + esc(t.id) + "</code></div>";
+  }
+  $view.innerHTML = h;
+}
+
+let kbState = { search: "", category: "" };
+async function renderKb() {
+  const params = new URLSearchParams();
+  if (kbState.search) params.set("search", kbState.search);
+  if (kbState.category) params.set("category", kbState.category);
+  let arts;
+  try { arts = await api("/api/kb?" + params.toString()); }
+  catch (e) { $view.innerHTML = '<div class="card">error: ' + esc(e.message) + "</div>"; return; }
+
+  let h = '<h2>Knowledge Base <span class="muted" style="font-size:13px">' + arts.length + " article(s)</span></h2>";
+  h += '<div class="toolbar">'
+    + '<input type="text" id="kb-search" placeholder="search runbooks…" value="' + esc(kbState.search) + '">'
+    + select("kb-cat", CATEGORIES, kbState.category, "any category")
+    + "</div>";
+  if (!arts.length) h += '<div class="card muted">no matches' + (kbState.search ? ' for "' + esc(kbState.search) + '"' : "") + "</div>";
+  for (const a of arts) {
+    h += '<div class="card kb-row" data-id="' + esc(a.id) + '" style="cursor:pointer">'
+      + "<div><span class='tid'>" + esc(a.id) + "</span> &nbsp;" + esc(a.title)
+      + (a.score != null ? ' <span class="muted">score ' + esc(Number(a.score).toFixed(1)) + "</span>" : "") + "</div>"
+      + '<div class="muted" style="margin-top:4px">'
+      + (a.category ? '<span class="chip cat">' + esc(a.category) + "</span> " : "")
+      + "v" + esc(a.version || 1)
+      + (a.tags ? " &middot; " + esc(a.tags) : "")
+      + (a.matched && a.matched.length ? ' &middot; matched: ' + esc(a.matched.join(", ")) : "")
+      + "</div></div>";
+  }
+  $view.innerHTML = h;
+  const si = document.getElementById("kb-search");
+  si.oninput = () => {
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(() => { kbState.search = si.value.trim(); renderKb(); }, 350);
+  };
+  si.onkeydown = e => { if (e.key === "Enter") { kbState.search = si.value.trim(); renderKb(); } };
+  document.getElementById("kb-cat").onchange = e => { kbState.category = e.target.value; renderKb(); };
+  for (const el of $view.querySelectorAll(".kb-row")) {
+    el.onclick = () => { location.hash = "#/kb/" + el.dataset.id; };
+  }
+}
+
+async function renderKbArticle(id) {
+  let a;
+  try { a = await api("/api/kb/" + encodeURIComponent(id)); }
+  catch (e) { $view.innerHTML = '<div class="card">error: ' + esc(e.message) + '</div><a class="backlink" href="#/kb">&larr; KB</a>'; return; }
+  let h = '<a class="backlink" href="#/kb">&larr; knowledge base</a>';
+  h += "<h2><span class='tid'>" + esc(a.id) + "</span> &mdash; " + esc(a.title) + "</h2>";
+  h += '<div class="muted" style="margin-bottom:12px">'
+    + (a.category ? '<span class="chip cat">' + esc(a.category) + "</span> " : "")
+    + "v" + esc(a.version) + (a.tags ? " &middot; " + esc(a.tags) : "") + "</div>";
+  h += '<div class="card steps">' + md(a.body_md) + "</div>";
+  $view.innerHTML = h;
+}
+
+// --- router ---
+function route() {
+  const hash = location.hash || "#/queue";
+  const parts = hash.replace(/^#\//, "").split("/");
+  document.getElementById("nav-queue").classList.toggle("active", parts[0] !== "kb");
+  document.getElementById("nav-kb").classList.toggle("active", parts[0] === "kb");
+  if (parts[0] === "ticket" && parts[1]) renderTicket(parts[1]);
+  else if (parts[0] === "kb" && parts[1]) renderKbArticle(parts[1]);
+  else if (parts[0] === "kb") renderKb();
+  else renderQueue();
+}
+
+// --- liveness (tab lifecycle: server stops ~7s after the last tab closes) ---
+function ping() { api("/api/ping").then(() => showBanner(false)).catch(() => showBanner(true)); }
+ping();
+setInterval(ping, 5000);
+window.addEventListener("pageshow", ping);           // bfcache restore
+window.addEventListener("pagehide", () => {          // tab close / browser quit
+  try { navigator.sendBeacon("/api/goodbye"); } catch (e) {}
+});
+window.addEventListener("hashchange", route);
+loadStats();
+route();
+</script>
+</body>
+</html>
