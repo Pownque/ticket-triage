@@ -18,7 +18,7 @@ Python 3 stdlib only — no pip installs, no build step, no framework.
 | Audience | Evidence in this repo |
 |---|---|
 | **IT support / helpdesk** | 7-category taxonomy · P1–P4 priority matrix with SLA targets (1 h / 4 h / 1 bd / 3 bd) · escalation paths · 19 KB runbooks researched from vendor-documented procedures (every article cited) · "ask the requester" questions when a ticket lacks detail · security-floor and VIP rules |
-| **AI / development** | Provider-agnostic LLM client (stdlib `urllib`, local-default, any OpenAI-compatible endpoint) · structured JSON outputs with validation → retry → graceful degrade · deterministic rules layer over model output ("AI proposes, rules dispose", every override logged) · citation grounding (ungrounded KB citations dropped) · prompt versioning + result caching · golden-set eval harness with calibration metrics · 179 tests, no network required |
+| **AI / development** | Provider-agnostic LLM client (stdlib `urllib`, local-default, any OpenAI-compatible endpoint) · structured JSON outputs with validation → retry → graceful degrade · deterministic rules layer over model output ("AI proposes, rules dispose", every override logged) · citation grounding (ungrounded KB citations dropped) · prompt versioning + result caching · golden-set eval harness with calibration metrics · 183 tests, no network required |
 | **Process** | Phase-gated plan with acceptance criteria · append-only decision log · per-phase live acceptance against the real engine · documented build process (`docs/DECISIONS.md`, `PLAN.md` §18) — the AI-assisted workflow is itself the artifact |
 
 ## Architecture
@@ -182,13 +182,13 @@ Database path: `data/tickets.db` (override with `--db` or env
     config/          llm.json · triage_rules.json · column_maps.json (editable JSON)
     docs/            architecture · demo script · decision record
     data/            generated: tickets.db, exports/ (git-ignored)
-    tests/           stdlib unittest suite — 135 tests, no LLM, no network
+    tests/           stdlib unittest suite — 183 tests, no LLM, no network
 
 ## Tests
 
     python tests/test_phase1.py    # …through test_phase8.py
 
-179 tests covering schema, ingestion, rules matrix, caching, grounding,
+183 tests covering schema, ingestion, rules matrix, caching, grounding,
 degrade paths, eval scoring, dashboard queries, the auto-triage worker,
 and the completed-ticket lifecycle + usage simulator — all with injected
 fake chat functions, so the suite runs in ~9 seconds with no engine.
